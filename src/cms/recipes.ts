@@ -152,9 +152,6 @@ const getFullRecipesPage = withStaleFallback(
       sort: ['createdAt:asc'],
     });
 
-    // force-cache (default do cmsFetch), como em getAllEbooks: fetch com
-    // no-store dentro de unstable_cache marca a rota como dinâmica e quebra
-    // a geração estática das páginas de receita
     return cmsFetch<CMSRecipesResponse>(
       `${CMS_URL}/api/lets-cozinha-receitas?${query}`
     );

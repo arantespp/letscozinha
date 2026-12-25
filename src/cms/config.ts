@@ -14,14 +14,8 @@ const CMS_FETCH_BACKOFF_MS = 1000;
  * O CMS ocasionalmente recusa conexões sob carga (UND_ERR_CONNECT_TIMEOUT),
  * e uma única falha durante o build derruba o deploy inteiro. O retry torna
  * builds e revalidações resilientes a falhas transitórias de rede.
- *
- * Usa `cache: 'force-cache'` por padrão; sobrescreva via `init` quando o
- * dado não deve ser cacheado.
  */
-export const cmsFetch = async <T>(
-  url: string,
-  init?: RequestInit
-): Promise<T> => {
+const requestCms = async (url: string): Promise<unknown> => {
   let lastError: unknown;
 
   for (let attempt = 1; attempt <= CMS_FETCH_MAX_ATTEMPTS; attempt++) {
@@ -30,15 +24,13 @@ export const cmsFetch = async <T>(
         headers: {
           Authorization: `Bearer ${CMS_TOKEN}`,
         },
-        cache: 'force-cache',
-        ...init,
       });
 
       if (!response.ok) {
         throw new Error(`CMS request failed (${response.status}): ${url}`);
       }
 
-      return (await response.json()) as T;
+      return await response.json();
     } catch (error) {
       lastError = error;
 
@@ -51,4 +43,35 @@ export const cmsFetch = async <T>(
   }
 
   throw lastError;
+};
+
+const requests = new Map<string, Promise<unknown>>();
+
+/**
+ * Leitura do CMS, compartilhada entre quem pede a mesma URL.
+ *
+ * Pedidos simultâneos usam a mesma requisição. Durante o build a resposta vale
+ * até o fim: a lateral pede as mesmas ~40 URLs em cada página. Fora do build
+ * nada é guardado, para a revalidação sempre ler o conteúdo atual.
+ */
+export const cmsFetch = <T>(url: string): Promise<T> => {
+  const current = requests.get(url);
+
+  if (current) {
+    return current as Promise<T>;
+  }
+
+  const forget = () => {
+    requests.delete(url);
+  };
+
+  const request = requestCms(url);
+
+  requests.set(url, request);
+  request.then(
+    process.env.NEXT_PHASE === 'phase-production-build' ? undefined : forget,
+    forget
+  );
+
+  return request as Promise<T>;
 };
