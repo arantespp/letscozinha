@@ -48,6 +48,6 @@ culinários**.
 ```bash
 pnpm dev     # Servidor de desenvolvimento
 pnpm build   # Build de produção
-pnpm lint    # Lint (next lint)
+pnpm lint    # Lint (eslint)
 pnpm test    # Testes unitários (jest, tests/unit)
 ```
