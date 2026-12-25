@@ -54,6 +54,8 @@ pnpm dev        # http://localhost:3000
 | `GA4_PROPERTY_ID`     | Propriedade do Google Analytics 4                    |
 | `GOOGLE_SERVICE_KEY`  | Credencial de service account do Google              |
 
+A chave do naturali usa a política `Read only` mais uma com `embeddings:CreateEmbeddings`, exigida pela busca por significado.
+
 ## 🏗️ Arquitetura
 
 - **Next.js (Pages Router)** com **React** e **TypeScript**
