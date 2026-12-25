@@ -9,6 +9,7 @@ type CategoryAttributes = {
   imagens?: CMSImages;
   updatedAt: string;
   descricao: string;
+  meta_descricao?: string | null;
 };
 
 export type CMSCategoriesResponse = CMSDataArrayResponse<CategoryAttributes>;

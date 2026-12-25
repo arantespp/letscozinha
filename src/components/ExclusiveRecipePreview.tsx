@@ -1,11 +1,11 @@
 import { EbookCard } from './EbookCard';
-import type { Ebook } from 'src/cms/ebooks';
+import type { EbookForCard } from 'src/cms/ebooks';
 
 type ExclusiveRecipePreviewProps = {
   /** Os primeiros parágrafos do modo de preparo */
   instructions: string[];
   /** O e-book que contém a receita completa */
-  ebook: Ebook;
+  ebook: EbookForCard;
   /** Nome da receita para personalizar o texto */
   recipeName: string;
 };

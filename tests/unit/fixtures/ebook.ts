@@ -1,0 +1,31 @@
+import type { Ebook } from 'src/cms/ebooks';
+
+export const ebook: Ebook = {
+  id: 1,
+  documentId: 'ebook-1',
+  slug: 'bolachinhas-caseiras',
+  titulo: 'Bolachinhas Caseiras',
+  subtitulo: 'Receitas de bolachas',
+  descricao: 'Bolachas para o café',
+  meta_descricao: 'Receitas de bolachinhas caseiras.',
+  keywords: 'bolachas',
+  pagina_website: '## Bolachinhas',
+  createdAt: '2024-07-01T00:00:00.000Z',
+  updatedAt: '2024-08-01T00:00:00.000Z',
+  publishedAt: '2024-07-01T00:00:00.000Z',
+  versao: 1,
+  mensagem_final: 'Obrigada!',
+  mensagem_final_despedida: null,
+  checkout_url: 'https://checkout.example.com/bolachinhas',
+  preco: 19.99,
+  imagem: {
+    id: 1,
+    documentId: 'imagem-1',
+    url: 'https://cdn.lets.rocks/assets/capa.jpg',
+    width: 800,
+    height: 1200,
+    mime: 'image/jpeg',
+    formats: {},
+  },
+  pdf: { url: 'https://cdn.lets.rocks/assets/segredo.pdf' },
+};

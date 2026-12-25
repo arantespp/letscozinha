@@ -5,7 +5,7 @@ import { getOptimizedImageProps } from 'src/methods/generateNextImageSizesString
 import Image from 'next/image';
 import Link from 'next/link';
 import logo from '../../public/logo.webp';
-import type { Recipe } from 'src/cms/recipes';
+import type { RecipeForCard } from 'src/methods/publicContent';
 
 // Configurações de tamanho específicas para cards de receitas (padrão)
 const recipeCardSizes = [
@@ -25,7 +25,7 @@ const compactCardSizes = [
 
 type RecipeCardProps = {
   /** Recipe data to display */
-  recipe: Recipe;
+  recipe: RecipeForCard;
   /** Whether to prioritize image loading (for above-the-fold content) */
   priority?: boolean;
   /** Variant of the card */
@@ -66,7 +66,7 @@ export default function RecipeCard({
   priority = false,
   variant = 'default',
 }: RecipeCardProps) {
-  const image = recipe.imagens?.[0].formats?.small || recipe.imagens?.[0];
+  const image = recipe.imagens?.[0]?.formats?.small || recipe.imagens?.[0];
   const href = `/receitas/${recipe.slug}`;
 
   const isCompact = variant === 'compact';

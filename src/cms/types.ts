@@ -8,6 +8,8 @@ export type ImageAttributes = {
   width: number;
   height: number;
   alt?: string;
+  /** Texto alternativo preenchido no CMS */
+  alternativeText?: string | null;
   mime: string;
 };
 
