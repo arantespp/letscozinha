@@ -10,11 +10,8 @@ import { JsonLd } from 'src/components/JsonLd';
 import type { Organization } from 'schema-dts';
 import {
   BASE_URL,
-  FACEBOOK_USERNAME,
   FB_APP_ID,
-  INSTAGRAM_USERNAME,
-  PINTEREST_USERNAME,
-  TIKTOK_USERNAME,
+  SOCIAL_PROFILES,
   WEBSITE_NAME,
 } from 'src/constants';
 import { getWebsiteName } from 'src/methods/getWebsiteName';
@@ -34,15 +31,11 @@ const lora = Lora({
 
 const organizationSchema: Organization = {
   '@type': 'Organization',
+  '@id': `${BASE_URL}/#organization`,
   name: WEBSITE_NAME,
   url: BASE_URL,
   logo: `${BASE_URL}/logo.png`,
-  sameAs: [
-    `https://www.facebook.com/${FACEBOOK_USERNAME}`,
-    `https://www.instagram.com/${INSTAGRAM_USERNAME}`,
-    `https://www.tiktok.com/${TIKTOK_USERNAME}`,
-    `https://br.pinterest.com/${PINTEREST_USERNAME}`,
-  ],
+  sameAs: SOCIAL_PROFILES,
 };
 
 export type CommonPageProps = {
@@ -59,6 +52,8 @@ export default function App({ Component, pageProps }: AppProps) {
     <>
       <Head>
         <meta name="viewport" content="width=device-width, initial-scale=1" />
+        {/* Miniaturas grandes na busca e no Discover */}
+        <meta name="robots" content="max-image-preview:large" />
         <meta property="og:site_name" content={getWebsiteName()} />
         <meta property="og:locale" content="pt_BR" />
         <meta name="twitter:card" content="summary_large_image" />

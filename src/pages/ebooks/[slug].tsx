@@ -7,20 +7,29 @@ import { Content } from 'src/components/Content';
 import { JsonLd } from 'src/components/JsonLd';
 import { LinkButton } from 'src/components/LinkButton';
 import { Markdown } from 'src/components/Markdown';
-import { getEbook, getAllEbooks, type Ebook } from 'src/cms/ebooks';
+import { MarkdownAlternate } from 'src/components/MarkdownAlternate';
+import { getEbook, getAllEbooks } from 'src/cms/ebooks';
+import { getEbookSchema } from 'src/methods/getEbookSchema';
 import { getPageTitle } from 'src/methods/getPageTitle';
 import { getUrl } from 'src/methods/getUrl';
-
+import { getNotFound } from 'src/methods/pageFailure';
+import { pickPublicEbook, type PublicEbook } from 'src/methods/publicContent';
 import { getAsideData, type AsideData } from 'src/methods/getAsideData';
 
 type Props = {
-  ebook: Ebook;
+  ebook: PublicEbook;
   asideData: AsideData;
   descricaoCompiledSource: string;
   paginaWebsiteCompiledSource: string;
 };
 
-function EbookHero({ ebook, descricaoCompiledSource }: { ebook: Ebook; descricaoCompiledSource: string }) {
+function EbookHero({
+  ebook,
+  descricaoCompiledSource,
+}: {
+  ebook: PublicEbook;
+  descricaoCompiledSource: string;
+}) {
   const imageSrc = ebook.imagem.formats?.medium?.url || ebook.imagem.url;
 
   return (
@@ -68,25 +77,13 @@ function EbookHero({ ebook, descricaoCompiledSource }: { ebook: Ebook; descricao
   );
 }
 
-export default function EbookPage({ ebook, descricaoCompiledSource, paginaWebsiteCompiledSource }: Props) {
+export default function EbookPage({
+  ebook,
+  descricaoCompiledSource,
+  paginaWebsiteCompiledSource,
+}: Props) {
   const url = getUrl(`/ebooks/${ebook.slug}`);
   const title = getPageTitle(ebook.titulo);
-
-  const productSchema: any = {
-    '@type': 'Product',
-    name: ebook.titulo,
-    description: ebook.meta_descricao,
-    image: ebook.imagem?.url,
-    url,
-    ...(ebook.preco && {
-      offers: {
-        '@type': 'Offer',
-        price: ebook.preco,
-        priceCurrency: 'BRL',
-        availability: 'https://schema.org/InStock',
-      },
-    }),
-  };
 
   return (
     <>
@@ -103,8 +100,9 @@ export default function EbookPage({ ebook, descricaoCompiledSource, paginaWebsit
           <meta property="og:image" content={ebook.imagem.url} />
         )}
       </Head>
+      <MarkdownAlternate path={`/ebooks/${ebook.slug}`} />
 
-      <JsonLd schema={productSchema} />
+      <JsonLd schema={getEbookSchema(ebook)} />
 
       <Content
         title={ebook.titulo}
@@ -112,11 +110,14 @@ export default function EbookPage({ ebook, descricaoCompiledSource, paginaWebsit
         breadcrumb={[
           { name: 'Home', href: '/' },
           { name: 'E-books', href: '/ebooks' },
-          { name: ebook.titulo, current: true },
+          { name: ebook.titulo },
         ]}
       >
         <Content.Section variant="content">
-          <EbookHero ebook={ebook} descricaoCompiledSource={descricaoCompiledSource} />
+          <EbookHero
+            ebook={ebook}
+            descricaoCompiledSource={descricaoCompiledSource}
+          />
         </Content.Section>
 
         <Content.Section variant="content">
@@ -133,7 +134,9 @@ export default function EbookPage({ ebook, descricaoCompiledSource, paginaWebsit
                   <div className="order-1 flex justify-center">
                     <div className="relative w-48 lg:w-56">
                       <Image
-                        src={ebook.imagem.formats?.medium?.url || ebook.imagem.url}
+                        src={
+                          ebook.imagem.formats?.medium?.url || ebook.imagem.url
+                        }
                         alt={ebook.titulo}
                         width={240}
                         height={300}
@@ -143,9 +146,9 @@ export default function EbookPage({ ebook, descricaoCompiledSource, paginaWebsit
                   </div>
                 )}
                 <div className="order-2 text-center lg:text-left">
-                  <h3 className="text-2xl lg:text-3xl font-playfair font-bold mb-md text-primary">
+                  <h2 className="text-2xl lg:text-3xl font-playfair font-bold mb-md text-primary">
                     Transforme sua cozinha hoje mesmo
-                  </h3>
+                  </h2>
                   <p className="text-text-light mb-lg">
                     Tenha acesso imediato a todas as receitas exclusivas.
                   </p>
@@ -187,11 +190,10 @@ export const getStaticProps: GetStaticProps<Props> = async ({ params }) => {
     getAsideData(),
   ]);
 
-  const ebook =
-    ebookResult.status === 'fulfilled' ? ebookResult.value : null;
+  const ebook = ebookResult.status === 'fulfilled' ? ebookResult.value : null;
 
   if (!ebook) {
-    return { notFound: true };
+    return getNotFound(ebookResult);
   }
 
   const [descricaoResult, paginaWebsiteResult] = await Promise.allSettled([
@@ -202,11 +204,16 @@ export const getStaticProps: GetStaticProps<Props> = async ({ params }) => {
   const asideData =
     asideDataResult.status === 'fulfilled'
       ? asideDataResult.value
-      : { featuredEbook: null, letsProfile: null, categoriesWithCounts: [], siteDescricao: null };
+      : {
+          featuredEbook: null,
+          letsProfile: null,
+          categoriesWithCounts: [],
+          siteDescricao: null,
+        };
 
   return {
     props: {
-      ebook,
+      ebook: pickPublicEbook(ebook),
       asideData,
       descricaoCompiledSource:
         descricaoResult.status === 'fulfilled' &&

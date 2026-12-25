@@ -1,7 +1,12 @@
 import Head from 'next/head';
 import type { GetStaticProps } from 'next';
-import { CategoriesList, type CategoryWithCount } from 'src/components/CategoriesList';
+import {
+  CategoriesList,
+  type CategoryWithCount,
+} from 'src/components/CategoriesList';
 import { getPageTitle } from 'src/methods/getPageTitle';
+import { MarkdownAlternate } from 'src/components/MarkdownAlternate';
+import { getRevalidate } from 'src/methods/pageFailure';
 import { getUrl } from 'src/methods/getUrl';
 import { getAsideData, type AsideData } from 'src/methods/getAsideData';
 
@@ -14,18 +19,24 @@ export default function CategoriesPage({ categoriesWithCounts }: Props) {
   return (
     <>
       <Head>
-        <title>{getPageTitle('Categorias')}</title>
+        <title>{getPageTitle('Categorias de Receitas')}</title>
         <meta
           name="description"
-          content="Veja todas as categorias disponíveis no Lets Cozinha."
+          content="Receitas do Lets Cozinha por categoria: bolos, massas, saladas, sobremesas, pratos principais e mais. Escolha uma e veja o passo a passo."
         />
         <meta
           name="keywords"
           content="categorias, tipos de receitas, categorias de receitas"
         />
         <link rel="canonical" href={getUrl('/categorias')} />
-        <meta property="og:title" content={getPageTitle('Categorias')} />
-        <meta property="og:description" content="Veja todas as categorias disponíveis no Lets Cozinha." />
+        <meta
+          property="og:title"
+          content={getPageTitle('Categorias de Receitas')}
+        />
+        <meta
+          property="og:description"
+          content="Receitas do Lets Cozinha por categoria: bolos, massas, saladas, sobremesas, pratos principais e mais. Escolha uma e veja o passo a passo."
+        />
         <meta property="og:url" content={getUrl('/categorias')} />
         <meta property="og:type" content="website" />
         <meta
@@ -33,6 +44,7 @@ export default function CategoriesPage({ categoriesWithCounts }: Props) {
           content="https://www.letscozinha.com.br/opengraph-image.jpg"
         />
       </Head>
+      <MarkdownAlternate path="/categorias" />
 
       <div className="py-lg">
         <header className="mb-lg text-center md:text-left">
@@ -57,18 +69,19 @@ export default function CategoriesPage({ categoriesWithCounts }: Props) {
 }
 
 export const getStaticProps: GetStaticProps<Props> = async () => {
-  const asideData = await getAsideData().catch(() => ({
-    featuredEbook: null,
-    letsProfile: null,
-    categoriesWithCounts: [],
-    siteDescricao: null,
-  }));
+  // getAsideData não lança: em falha do CMS, a lista de categorias vem vazia
+  const asideData = await getAsideData();
+  const [categoriesResult] = await Promise.allSettled([
+    asideData.categoriesWithCounts.length > 0
+      ? asideData.categoriesWithCounts
+      : Promise.reject(new Error('Nenhuma categoria retornada pelo CMS')),
+  ]);
 
   return {
     props: {
       categoriesWithCounts: asideData.categoriesWithCounts,
       asideData,
     },
-    revalidate: 3600,
+    revalidate: getRevalidate([categoriesResult]),
   };
 };

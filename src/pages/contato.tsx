@@ -4,6 +4,7 @@ import Link from 'next/link';
 import type { GetStaticProps } from 'next';
 import { SocialNav } from 'src/components/SocialNav';
 import { getPageTitle } from 'src/methods/getPageTitle';
+import { getNotFound } from 'src/methods/pageFailure';
 import { getUrl } from 'src/methods/getUrl';
 import { getWebsiteName } from 'src/methods/getWebsiteName';
 import { getLetsCozinhaLets } from 'src/cms/singleTypes';
@@ -157,13 +158,18 @@ export const getStaticProps: GetStaticProps<Props> = async () => {
   ]);
 
   if (letsResult.status === 'rejected') {
-    return { notFound: true };
+    return getNotFound(letsResult);
   }
 
   const asideData =
     asideDataResult.status === 'fulfilled'
       ? asideDataResult.value
-      : { featuredEbook: null, letsProfile: null, categoriesWithCounts: [], siteDescricao: null };
+      : {
+          featuredEbook: null,
+          letsProfile: null,
+          categoriesWithCounts: [],
+          siteDescricao: null,
+        };
 
   return {
     props: {

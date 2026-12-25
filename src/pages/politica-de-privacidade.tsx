@@ -4,6 +4,7 @@ import { serialize } from 'next-mdx-remote-client/serialize';
 import { Markdown } from 'src/components/Markdown';
 import { getLetsCozinhaPoliticas } from 'src/cms/singleTypes';
 import { getPageTitle } from 'src/methods/getPageTitle';
+import { getNotFound } from 'src/methods/pageFailure';
 import { getUrl } from 'src/methods/getUrl';
 import { getAsideData, type AsideData } from 'src/methods/getAsideData';
 
@@ -35,21 +36,30 @@ export const getStaticProps: GetStaticProps<Props> = async () => {
   ]);
 
   if (politicasResult.status === 'rejected') {
-    return { notFound: true };
+    return getNotFound(politicasResult);
   }
 
   const asideData =
     asideDataResult.status === 'fulfilled'
       ? asideDataResult.value
-      : { featuredEbook: null, letsProfile: null, categoriesWithCounts: [], siteDescricao: null };
+      : {
+          featuredEbook: null,
+          letsProfile: null,
+          categoriesWithCounts: [],
+          siteDescricao: null,
+        };
 
   const serializeResult = await serialize({
-    source: politicasResult.value.letsCozinhaPoliticas.politica_de_privacidade ?? '',
+    source:
+      politicasResult.value.letsCozinhaPoliticas.politica_de_privacidade ?? '',
   });
 
   return {
     props: {
-      compiledSource: 'compiledSource' in serializeResult ? serializeResult.compiledSource : '',
+      compiledSource:
+        'compiledSource' in serializeResult
+          ? serializeResult.compiledSource
+          : '',
       asideData,
     },
     revalidate: 3600,

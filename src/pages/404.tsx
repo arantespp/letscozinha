@@ -2,12 +2,15 @@ import Head from 'next/head';
 import type { GetStaticProps } from 'next';
 import { RecipesList } from 'src/components/RecipesList';
 import { getLetsCozinha } from 'src/cms/singleTypes';
-import type { Recipe } from 'src/cms/recipes';
+import {
+  pickRecipeForCard,
+  type RecipeForCard,
+} from 'src/methods/publicContent';
 import { getAsideData, type AsideData } from 'src/methods/getAsideData';
 import { getPageTitle } from 'src/methods/getPageTitle';
 
 type Props = {
-  fallbackRecipes: Recipe[];
+  fallbackRecipes: RecipeForCard[];
   asideData: AsideData;
 };
 
@@ -16,7 +19,10 @@ export default function NotFound({ fallbackRecipes }: Props) {
     <>
       <Head>
         <title>{getPageTitle('Página não encontrada')}</title>
-        <meta name="description" content="A página que você está procurando não foi encontrada. Explore nossas receitas deliciosas." />
+        <meta
+          name="description"
+          content="A página que você está procurando não foi encontrada. Explore nossas receitas deliciosas."
+        />
       </Head>
       <div className="flex flex-col gap-md mt-md items-center text-center">
         <h1>Ops, página não encontrada</h1>
@@ -42,13 +48,20 @@ export const getStaticProps: GetStaticProps<Props> = async () => {
 
   const fallbackRecipes =
     letsCozinhaResult.status === 'fulfilled'
-      ? letsCozinhaResult.value.letsCozinha.receitas_favoritas || []
+      ? (letsCozinhaResult.value.letsCozinha.receitas_favoritas || []).map(
+          pickRecipeForCard
+        )
       : [];
 
   const asideData =
     asideDataResult.status === 'fulfilled'
       ? asideDataResult.value
-      : { featuredEbook: null, letsProfile: null, categoriesWithCounts: [], siteDescricao: null };
+      : {
+          featuredEbook: null,
+          letsProfile: null,
+          categoriesWithCounts: [],
+          siteDescricao: null,
+        };
 
   return {
     props: { fallbackRecipes, asideData },
