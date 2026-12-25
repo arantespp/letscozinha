@@ -35,7 +35,7 @@ pnpm dev        # http://localhost:3000
 | `pnpm lint`         | Lint                                           |
 | `pnpm test`         | Testes unitários (jest, `tests/unit`)          |
 | `pnpm analyze`      | Build com análise de bundle                    |
-| `pnpm index-now`    | Submete URLs ao IndexNow                       |
+| `pnpm index-now`    | Submete as URLs do sitemap publicado ao IndexNow |
 | `pnpm print-recipe` | Imprime uma receita do CMS no terminal         |
 
 ### Variáveis de Ambiente
@@ -55,24 +55,23 @@ pnpm dev        # http://localhost:3000
 
 ## 🏗️ Arquitetura
 
-- **Next.js (App Router)** com **React** e **TypeScript**
+- **Next.js (Pages Router)** com **React** e **TypeScript**
 - **Tailwind CSS** com tema centralizado (design tokens em `globals.css`)
 - **Strapi** (headless CMS) - receitas, categorias, e-books e single types (`src/cms/`)
 - **naturali** - fonte de conteúdo alternativa ao Strapi, ativada por `CMS_PROVIDER=naturali` (`src/cms/naturali.ts`): cada conteúdo é um documento em `/receitas`, `/categorias`, `/ebooks` ou `/paginas`, com o corpo em Markdown e os campos em `metadata`; a busca e as recomendações também saem dele
 - **Meilisearch** - busca de receitas e e-books com busca semântica (embedders OpenAI)
 - **Listmonk** - newsletter, via rota interna `/api/subscribe`
-- **Parallel Routes** - slots `@hero` e `@aside` para composição de layout por rota
+- **Layout compartilhado** - `_app.tsx` renderiza header, footer e o `LayoutAside` quando a página retorna `asideData` em `getStaticProps`
 
 ```
 src/
-├── app/                  # App Router
-│   ├── @hero/            # Slot do hero (home, vendas de e-book)
-│   ├── @aside/           # Slot do aside (LayoutAside configurável)
-│   ├── api/              # Rotas internas (subscribe, revalidate)
+├── pages/                # Pages Router
+│   ├── _app.tsx          # Layout: header, aside e footer
+│   ├── api/              # Rotas internas (subscribe, revalidate, feed, og)
 │   ├── receitas/         # Lista e página de receita
 │   ├── categorias/       # Lista e página de categoria
 │   └── ebooks/           # Catálogo e página de vendas
-├── cms/                  # Acesso ao Strapi e Meilisearch
+├── cms/                  # Acesso ao Strapi, naturali e Meilisearch
 ├── components/           # Componentes reutilizáveis
 └── methods/              # Helpers compartilhados
 ```
@@ -258,7 +257,7 @@ Estratégia de conversão em 3 momentos:
 3. **CTA final com reforço visual** (imagem repetida + copy persuasivo) -
    Peak-End Rule e Mere Exposure Effect
 
-- **Aside minimal** via parallel route - Cognitive Load: foco em uma ação (comprar)
+- **Aside minimal** - Cognitive Load: foco em uma ação (comprar)
 - **Structured Data**: Product schema completo para SEO
 
 ### 📌 Aside Padrão (30% desktop)
