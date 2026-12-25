@@ -207,7 +207,7 @@ critério de desempate.
 
 Ordem do conteúdo, baseada em psicologia de conversão:
 
-1. **Valor primeiro**: Breadcrumb + título + galeria + ingredientes + modo de
+1. **Valor primeiro**: Breadcrumb + título + autoria e resumo (`RecipeByline`) + galeria + ingredientes + modo de
    preparo completo (o usuário recebe o que veio buscar)
 2. **Reciprocidade**: Compartilhamento social após o consumo do valor
 3. **Commitment**: Newsletter contextual no momento de maior satisfação
@@ -237,8 +237,8 @@ conexão contextual com o nome da receita, tom elegante sem linguagem vendedora.
 
 **Objetivo**: Listar receitas da categoria específica
 
-- Breadcrumb + título da categoria (sem hero)
-- Lista de receitas com variant `compact` e paginação
+- Breadcrumb + título e descrição curta da categoria (sem hero)
+- Todas as receitas da categoria em uma página, com variant `compact`
 
 ### 6. **E-books (`/ebooks`)**
 
@@ -286,3 +286,24 @@ ativar/desativar seções por rota com manutenção centralizada:
 - `/contato` - Suporte e confiança
 - `/politica-de-privacidade` - Legal
 - `/termos-de-uso` - Legal
+
+---
+
+## 🔎 SEO, AEO e GEO
+
+Buscadores e assistentes de IA trazem os leitores que compram e-books.
+
+- **Dados estruturados** (`src/methods/get*Schema.ts`): descrevem só o que a
+  página mostra. Campo que o CMS não tem fica de fora, nunca é estimado. O
+  rendimento vem da linha "Rendimento: ..." da receita.
+- **Conteúdo pago**: tudo que `getStaticProps` devolve vai para o HTML público.
+  PDF de e-book e texto de receita exclusiva saem das props por
+  `src/methods/publicContent.ts`, que também serve ao JSON-LD e ao Markdown.
+- **Markdown**: `/receitas.md`, `/receitas/<slug>.md` e equivalentes de
+  categorias e e-books, listados em `public/llms.txt`. São rewrites de
+  `next.config.mjs` para `/api/md`, com `canonical` para a página HTML.
+- **Falha do CMS** (`src/methods/pageFailure.ts` e `httpCache.ts`): páginas
+  estáticas mantêm a última versão boa; sitemap, feed, Markdown e `/receitas`
+  respondem 503. Nunca 404, nem lista vazia com 200.
+- **Paginação**: `/receitas?page=N` usa links e tem canonical próprio; resultado
+  de busca tem `noindex`.
