@@ -11,8 +11,10 @@ import {
   getRecommendedEbook,
   getRecipe,
   getAllRecipes,
+  getAllSimplifiedRecipes,
   searchSimilarRecipes,
 } from 'src/cms/recipes';
+import { USE_NATURALI } from 'src/cms/naturali';
 import type { Ebook } from 'src/cms/ebooks';
 import { RecipeImages } from 'src/components/RecipeImages';
 import { RecipeInstagramLinks } from 'src/components/RecipeInstagramLinks';
@@ -182,9 +184,13 @@ export default function RecipePage({
 
 export const getStaticPaths: GetStaticPaths = async () => {
   try {
-    const { allRecipes } = await getAllRecipes();
+    // No Strapi, getAllRecipes aquece o cache que getRecipe usa em cada página.
+    const recipes = USE_NATURALI
+      ? (await getAllSimplifiedRecipes()).allSimplifiedRecipes
+      : (await getAllRecipes()).allRecipes;
+
     return {
-      paths: allRecipes.map((recipe) => ({ params: { slug: recipe.slug } })),
+      paths: recipes.map((recipe) => ({ params: { slug: recipe.slug } })),
       fallback: 'blocking',
     };
   } catch {

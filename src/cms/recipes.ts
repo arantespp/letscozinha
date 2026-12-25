@@ -1,4 +1,5 @@
 import { API_MAX_LIMIT, CMS_URL, cmsFetch } from './config';
+import * as naturali from './naturali';
 import { withStaleFallback } from './staleCache';
 import { Meilisearch as MeiliSearch } from 'meilisearch';
 import qs from 'qs';
@@ -79,6 +80,14 @@ export const getRecipes = async (args: {
     pageSize?: number;
   };
 }) => {
+  if (naturali.USE_NATURALI) {
+    return naturali.getRecipes({
+      ...args,
+      page: Number(args.pagination?.page || 1),
+      pageSize: args.pagination?.pageSize || RECIPES_PAGE_SIZE,
+    });
+  }
+
   const url = (() => {
     let filters: any | undefined = {};
 
@@ -143,9 +152,6 @@ const getFullRecipesPage = withStaleFallback(
       sort: ['createdAt:asc'],
     });
 
-    // force-cache (default do cmsFetch), como em getAllEbooks: fetch com
-    // no-store dentro de unstable_cache marca a rota como dinâmica e quebra
-    // a geração estática das páginas de receita
     return cmsFetch<CMSRecipesResponse>(
       `${CMS_URL}/api/lets-cozinha-receitas?${query}`
     );
@@ -163,6 +169,8 @@ const getFullRecipesPage = withStaleFallback(
  * padrão anterior de uma requisição ao CMS por receita durante o build.
  */
 export const getAllRecipes = async () => {
+  if (naturali.USE_NATURALI) return naturali.getAllRecipes();
+
   // Página 1 informa o pageCount; as demais são buscadas em paralelo para
   // não estourar o timeout de geração estática no primeiro warm-up do cache
   const firstPage = await getFullRecipesPage(1);
@@ -194,6 +202,8 @@ export const getAllRecipes = async () => {
 export const getRecipe = async (
   args: { documentId: string } | { slug: string }
 ) => {
+  if (naturali.USE_NATURALI) return naturali.getRecipe(args);
+
   const { allRecipes } = await getAllRecipes();
 
   if ('documentId' in args) {
@@ -210,6 +220,14 @@ export const getRecipesWithPagination = async ({
   page?: number | string;
   pageSize?: number;
 }) => {
+  if (naturali.USE_NATURALI) {
+    return naturali.getRecipes({
+      page: Number(page),
+      pageSize,
+      sort: 'updatedAt',
+    });
+  }
+
   // Perfil "card": consumido apenas por listas (RecipesList)
   const query = qs.stringify({
     pagination: {
@@ -234,6 +252,8 @@ export type SimplifiedRecipe = Pick<
 >;
 
 export const getAllSimplifiedRecipes = async () => {
+  if (naturali.USE_NATURALI) return naturali.getAllSimplifiedRecipes();
+
   let allSimplifiedRecipes: SimplifiedRecipe[] = [];
   let page = 1;
   let pageCount = 1;
@@ -324,6 +344,23 @@ export const searchRecipes = async (args: {
   limit?: number;
 }) => {
   try {
+    if (naturali.USE_NATURALI) {
+      const limit = args.limit || RECIPES_PAGE_SIZE;
+      const data = await naturali.searchRecipes({ search: args.search, limit });
+
+      return {
+        data,
+        meta: {
+          pagination: {
+            page: 1,
+            pageSize: limit,
+            pageCount: 1,
+            total: data.length,
+          },
+        },
+      };
+    }
+
     if (!meiliRecipesIndex) {
       return {
         data: [] as Recipe[],
@@ -375,6 +412,8 @@ export const searchSimilarRecipes = async ({
 }: {
   recipe: Recipe;
 }): Promise<Recipe[]> => {
+  if (naturali.USE_NATURALI) return naturali.searchSimilarRecipes(recipe);
+
   if (!meiliRecipesIndex) {
     return [];
   }
@@ -400,6 +439,8 @@ const meiliEbookIndex = meiliClient
 export const getRecommendedEbook = async (
   recipe: Recipe
 ): Promise<Ebook | null> => {
+  if (naturali.USE_NATURALI) return naturali.getRecommendedEbook(recipe);
+
   if (!meiliEbookIndex) {
     return null;
   }

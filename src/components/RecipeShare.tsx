@@ -7,10 +7,10 @@ import {
   FacebookShareButton,
   PinterestIcon,
   PinterestShareButton,
-  TwitterShareButton,
   WhatsappIcon,
   WhatsappShareButton,
   XIcon,
+  XShareButton,
 } from 'react-share';
 import { Card } from './Card';
 import { CopyIcon } from 'src/icons/icons';
@@ -25,7 +25,7 @@ const windowWidth = 800;
  * RecipeShare Component
  *
  * Componente para compartilhamento social de receitas com Card integrado.
- * Inclui botões para Facebook, WhatsApp, Twitter, Pinterest e cópia de link.
+ * Inclui botões para Facebook, WhatsApp, X, Pinterest e cópia de link.
  *
  * Melhorias implementadas:
  * - Acessibilidade: ARIA labels específicos, focus states, role attributes
@@ -105,21 +105,21 @@ export const RecipeShare = ({ recipe }: { recipe: Recipe }) => {
 
           <WhatsappShareButton
             {...commonProps}
-            title={title}
+            message={title}
             aria-label={`Compartilhar ${title} no WhatsApp`}
             className="transition-transform hover:scale-110 focus:scale-110 focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 rounded-full"
           >
             <WhatsappIcon {...iconProps} />
           </WhatsappShareButton>
 
-          <TwitterShareButton
+          <XShareButton
             {...commonProps}
-            title={title}
-            aria-label={`Compartilhar ${title} no Twitter`}
+            text={title}
+            aria-label={`Compartilhar ${title} no X`}
             className="transition-transform hover:scale-110 focus:scale-110 focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 rounded-full"
           >
             <XIcon {...iconProps} />
-          </TwitterShareButton>
+          </XShareButton>
 
           {image && (
             <PinterestShareButton

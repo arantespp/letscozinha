@@ -53,8 +53,7 @@ test('getRecipeSchema for recipe50 should return a valid RecipeSchema', async ()
       },
     },
     datePublished: '2024-07-25T00:42:08.069Z',
-    description:
-      'Experimente este delicioso Acém ao forno com batatas ao murro! Uma receita suculenta e saborosa, onde o acém é temperado com cebola, sal grosso e louro, assado lentamente e servido com um molho encorpado de mostarda. Acompanhado de batatas macias e levemente amassadas, temperadas com orégano e manteiga, este prato traz um equilíbrio perfeito entre a carne e os vegetais. Ideal para um almoço especial em família ou um jantar aconchegante.',
+    description: recipe50.meta_descricao,
     keywords:
       'acém ao forno, receita de acém, batatas ao murro, acém com batatas, carne de acém, acém assado, receita de carne no forno, prato principal carne',
     recipeIngredient: [
@@ -141,8 +140,7 @@ test('getRecipeSchema for recipe79 should return a valid RecipeSchema', async ()
       },
     },
     datePublished: '2024-07-25T00:44:44.244Z',
-    description:
-      'Descubra o irresistível Arroz à Piamontese, uma receita clássica e sofisticada que combina a cremosidade do creme de leite com a riqueza do queijo parmesão e um toque especial de champignon. Fácil de preparar e perfeita para impressionar em qualquer ocasião, este prato é a opção ideal para quem busca sabor e elegância na cozinha. Acrescente ingredientes adicionais como presunto e palmito para uma versão personalizada e ainda mais deliciosa!',
+    description: recipe79.meta_descricao,
     keywords:
       'Arroz à Piamontese, receita de Arroz à Piamontese, como fazer Arroz à Piamontese, Arroz à Piamontese fácil, Arroz à Piamontese cremoso, receita com creme de leite, prato principal sofisticado, receitas clássicas, Arroz à Piamontese com champignon',
     recipeIngredient: [
@@ -171,11 +169,13 @@ test('getRecipeSchema for recipe79 should return a valid RecipeSchema', async ()
   });
 });
 
-test('getRecipeSchema for recipe87 should return a valid RecipeSchema', async () => {
+test('getRecipeSchema for recipe87, without images, should omit image', async () => {
   const schema = await getRecipeSchema(recipe87);
 
-  /**
-   * Do not have images
-   */
-  expect(schema).toEqual(null);
+  expect(schema).toMatchObject({
+    '@type': 'Recipe',
+    name: recipe87.nome,
+    description: recipe87.meta_descricao,
+  });
+  expect(schema).not.toHaveProperty('image');
 });

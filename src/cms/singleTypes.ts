@@ -4,6 +4,7 @@ import {
   RECIPE_CARD_POPULATE,
 } from './recipes';
 import { CMS_URL, cmsFetch } from './config';
+import * as naturali from './naturali';
 import qs from 'qs';
 import type { CMSImage, CMSSingleDataResponse } from './types';
 import { EBOOK_POPULATE, type Ebook, ebookQueryFilters } from './ebooks';
@@ -18,6 +19,8 @@ type LetsCozinhaCMSResponse = CMSSingleDataResponse<{
 }>;
 
 export const getLetsCozinha = async () => {
+  if (naturali.USE_NATURALI) return { letsCozinha: await naturali.getHome() };
+
   const query = qs.stringify({
     populate: {
       // Favoritas são renderizadas como cards na home: perfil "card" basta
@@ -51,6 +54,9 @@ type LetsCozinhaLetsCMSResponse = CMSSingleDataResponse<{
 }>;
 
 export const getLetsCozinhaLets = async () => {
+  if (naturali.USE_NATURALI)
+    return { letsCozinhaLets: await naturali.getLets() };
+
   const query = qs.stringify({
     populate: ['imagem'],
   });
@@ -68,6 +74,10 @@ type LetsCozinhaPoliticasCMSResponse = CMSSingleDataResponse<{
 }>;
 
 export const getLetsCozinhaPoliticas = async () => {
+  if (naturali.USE_NATURALI) {
+    return { letsCozinhaPoliticas: await naturali.getPoliticas() };
+  }
+
   const response = await cmsFetch<LetsCozinhaPoliticasCMSResponse>(
     `${CMS_URL}/api/lets-cozinha-politicas`
   );
