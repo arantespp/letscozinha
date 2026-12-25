@@ -94,7 +94,7 @@ export function ExclusiveRecipePreview({
           </p>
         </div>
 
-        <div className="flex justify-center">
+        <div className="p-sm md:p-md">
           <EbookCard ebook={ebook} variant="featured" priority />
         </div>
       </div>

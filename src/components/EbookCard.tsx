@@ -1,6 +1,7 @@
 import { Card } from './Card';
 import { LinkButton } from './LinkButton';
 import { getOptimizedImageProps } from 'src/methods/generateNextImageSizesString';
+import { formatPrice } from 'src/methods/formatPrice';
 import Image from 'next/image';
 import Link from 'next/link';
 import logo from '../../public/logo.webp';
@@ -13,6 +14,24 @@ const ebookCardSizes = [
   { maxWidth: '1024px', size: '30vw' }, // Desktop pequeno (3 colunas)
   { size: '25vw' }, // Desktop grande
 ];
+
+// No card em destaque, a capa fica ao lado do texto a partir de 768px
+const featuredCardSizes = [
+  { maxWidth: '767px', size: '85vw' },
+  { size: '256px' },
+];
+
+// No aside: largura toda no mobile, coluna de 288px no desktop
+const minimalCardSizes = [
+  { maxWidth: '767px', size: '85vw' },
+  { size: '240px' },
+];
+
+const imageSizes = {
+  default: ebookCardSizes,
+  featured: featuredCardSizes,
+  minimal: minimalCardSizes,
+};
 
 type EbookCardProps = {
   /** E-book data to display */
@@ -68,16 +87,7 @@ export function EbookCard({
   showPrice = true,
 }: EbookCardProps) {
   const href = `/ebooks/${ebook.slug}`;
-  const image = ebook.imagem.formats?.medium || ebook.imagem;
-
-  // Formatação de preço brasileira
-  const formatPrice = (price: number | null) => {
-    if (!price) return 'Gratuito';
-    return new Intl.NumberFormat('pt-BR', {
-      style: 'currency',
-      currency: 'BRL',
-    }).format(price);
-  };
+  const image = ebook.imagem;
 
   // Usando a nova função helper que retorna todas as props otimizadas
   const imageProps = getOptimizedImageProps(image, {
@@ -85,10 +95,7 @@ export function EbookCard({
     defaultHeight: variant === 'minimal' ? 280 : 560, // Proporção de livro (1.4:1)
     priority,
     quality: 85, // Qualidade alta para e-books
-    customSizes:
-      variant === 'minimal'
-        ? [{ maxWidth: '768px', size: '120px' }, { size: '200px' }]
-        : ebookCardSizes,
+    customSizes: imageSizes[variant],
     useDefaultSizes: false,
   });
 
@@ -122,8 +129,13 @@ export function EbookCard({
       variant={variant === 'featured' ? 'newsletter' : 'default'}
       className={config.cardClass}
     >
-      <div className="flex flex-col gap-sm">
-        <Link href={href} className="overflow-hidden rounded-lg block">
+      <div
+        className={`flex flex-col gap-sm ${variant === 'featured' ? 'md:flex-row md:gap-md' : ''}`}
+      >
+        <Link
+          href={href}
+          className={`overflow-hidden rounded-lg block ${variant === 'featured' ? 'md:w-64 md:shrink-0' : ''}`}
+        >
           <div className={config.imageClass}>
             <Image
               className="rounded-lg object-cover object-center transform hover:scale-105 transition-transform duration-500"

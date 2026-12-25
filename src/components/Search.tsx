@@ -19,9 +19,18 @@ export function Search() {
   const [debouncedTerm] = useDebounce(term, 800);
   const [debouncedIsSearching] = useDebounce(isSearching, 500);
 
+  // Uma busca feita no header muda a URL sem passar por este campo
+  const lastSearch = React.useRef(initialSearch);
+  React.useEffect(() => {
+    if (initialSearch === lastSearch.current) return;
+    lastSearch.current = initialSearch;
+    setTerm(initialSearch);
+  }, [initialSearch]);
+
   const handleSearch = React.useCallback(
     (value: string) => {
       setIsSearching(true);
+      lastSearch.current = value;
       const query = { ...router.query };
       if (value) {
         query.search = value;

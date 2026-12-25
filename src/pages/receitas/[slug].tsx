@@ -5,6 +5,7 @@ import { serialize } from 'next-mdx-remote-client/serialize';
 import { Content } from 'src/components/Content';
 import { CategoryTag } from 'src/components/CategoryTag';
 import { JsonLd } from 'src/components/JsonLd';
+import { LinkButton } from 'src/components/LinkButton';
 import { Markdown } from 'src/components/Markdown';
 import {
   getRecommendedEbook,
@@ -26,6 +27,8 @@ import { getLetsCozinhaLets } from 'src/cms/singleTypes';
 import { getRecipeSchema } from 'src/methods/getRecipeSchema';
 import { getMetaDescription } from 'src/methods/getMetaDescription';
 import { getUrl } from 'src/methods/getUrl';
+import { formatPrice } from 'src/methods/formatPrice';
+import { remarkRecipeSteps } from 'src/methods/remarkRecipeSteps';
 import { getNotFound } from 'src/methods/pageFailure';
 import {
   getVisibleRecipe,
@@ -134,14 +137,34 @@ export default function RecipePage({
                 ))}
               </div>
             )}
-            <RecipeInstagramLinks instagram_posts={recipe.instagram_posts} />
-            {!isExclusiveRecipe && images.length > 0 && (
-              <a
-                href="#receita"
-                className="inline-flex items-center min-h-[44px] text-secondary font-medium"
-              >
-                Ir para a receita
-              </a>
+            <div className="flex flex-wrap items-center gap-x-md">
+              <RecipeInstagramLinks instagram_posts={recipe.instagram_posts} />
+              {!isExclusiveRecipe && images.length > 0 && (
+                <a
+                  href="#receita"
+                  className="inline-flex items-center min-h-[44px] text-secondary font-medium"
+                >
+                  Ir para a receita
+                </a>
+              )}
+            </div>
+            {recipe.mostrar_ebook && (
+              <div className="flex flex-col sm:flex-row sm:items-center gap-sm">
+                <p className="mb-0 text-text-light">
+                  Receita completa no e-book{' '}
+                  <strong className="text-text-dark">
+                    {recipe.mostrar_ebook.titulo}
+                  </strong>
+                </p>
+                <LinkButton
+                  href={`/ebooks/${recipe.mostrar_ebook.slug}`}
+                  className="min-h-[44px] px-md font-medium whitespace-nowrap"
+                >
+                  {recipe.mostrar_ebook.preco
+                    ? `Ver e-book por ${formatPrice(recipe.mostrar_ebook.preco)}`
+                    : 'Ver e-book'}
+                </LinkButton>
+              </div>
             )}
           </div>
         </Content.Section>
@@ -153,7 +176,7 @@ export default function RecipePage({
         )}
 
         <Content.Section variant="content">
-          <span id="receita" className="block scroll-mt-[80px]" />
+          <span id="receita" className="block scroll-mt-28" />
           {isExclusiveRecipe && recipe.mostrar_ebook ? (
             <ExclusiveRecipePreview
               instructions={exclusiveInstructions}
@@ -208,6 +231,9 @@ export default function RecipePage({
   );
 }
 
+// O e-book já aparece no conteúdo, e um segundo disputaria a atenção com ele
+RecipePage.asideSections = { featuredEbook: false };
+
 export const getStaticPaths: GetStaticPaths = async () => {
   try {
     // No Strapi, getAllRecipes aquece o cache que getRecipe usa em cada página.
@@ -253,7 +279,10 @@ export const getStaticProps: GetStaticProps<Props> = async ({ params }) => {
     isExclusive ? [] : searchSimilarRecipes({ recipe }),
     isExclusive ? null : getRecommendedEbook(recipe),
     getAsideData(),
-    serialize({ source: isExclusive ? '' : (recipe.receita ?? '') }),
+    serialize({
+      source: isExclusive ? '' : (recipe.receita ?? ''),
+      options: { mdxOptions: { remarkPlugins: [remarkRecipeSteps] } },
+    }),
   ]);
 
   // O Next.js rejeita `undefined` em props; o round-trip por JSON o remove

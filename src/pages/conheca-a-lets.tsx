@@ -78,7 +78,7 @@ export default function ConhecaALets({
               <div className="flex flex-wrap gap-md">
                 <SocialNav
                   className="flex gap-sm"
-                  linkClassName="flex items-center justify-center w-10 h-10 bg-white rounded-full hover:bg-primary hover:text-white transition-colors shadow-sm"
+                  linkClassName="flex items-center justify-center size-11 bg-white rounded-full hover:bg-primary hover:text-white transition-colors shadow-sm"
                   iconClassName="text-xl"
                   noLabel
                 />
@@ -102,7 +102,7 @@ export default function ConhecaALets({
         </section>
 
         <section className="max-w-4xl mx-auto">
-          <div className="prose prose-lg prose-headings:font-heading prose-headings:text-text-dark prose-p:text-text-light prose-a:text-primary">
+          <div className="text-lg text-text-light">
             <Markdown compiledSource={textoCompletoCompiledSource} />
           </div>
         </section>

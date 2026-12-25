@@ -5,6 +5,9 @@ import Image from 'next/image';
 
 export type CategoryWithCount = Category & { recipeCount: number };
 
+const formatRecipeCount = (count: number) =>
+  `${count} ${count === 1 ? 'receita' : 'receitas'}`;
+
 export function CategoriesList({
   direction = 'column',
   displayStyle = 'default',
@@ -38,7 +41,7 @@ export function CategoriesList({
             </div>
             <h3 className="text-lg font-heading mb-xs">{category.nome}</h3>
             <p className="text-text-light text-sm mb-0">
-              {category.recipeCount} receitas
+              {formatRecipeCount(category.recipeCount)}
             </p>
           </Link>
         ))}
@@ -79,7 +82,7 @@ export function CategoriesList({
               </h3>
               <div className="flex items-center">
                 <span className="text-sm font-medium text-neutral/90">
-                  {category.recipeCount} receitas
+                  {formatRecipeCount(category.recipeCount)}
                 </span>
                 <span className="ml-auto text-primary group-hover:translate-x-1 transition-transform">
                   →
@@ -93,11 +96,9 @@ export function CategoriesList({
   }
 
   const className =
-    direction === 'column'
-      ? 'flex flex-col gap-[14px]'
-      : 'flex flex-row flex-wrap gap-sm';
+    direction === 'column' ? 'flex flex-col' : 'flex flex-row flex-wrap gap-sm';
 
-  const categoriesToShow = limit ? categories.slice(0, limit) : categories;
+  const categoriesToShow = limit ? sortedByCount.slice(0, limit) : categories;
 
   return (
     <div className={className}>

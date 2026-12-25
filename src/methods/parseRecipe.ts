@@ -1,9 +1,12 @@
 import { getMarkdownAst } from './getMarkdownAst';
 
-type MarkdownNode = {
+export type MarkdownNode = {
   type: string;
   depth?: number;
   value?: string;
+  ordered?: boolean;
+  start?: number;
+  spread?: boolean;
   children?: MarkdownNode[];
 };
 
@@ -17,7 +20,7 @@ export type ParsedRecipe = {
   recipeYield?: string;
 };
 
-const toText = (node: MarkdownNode): string => {
+export const toText = (node: MarkdownNode): string => {
   if (node.type === 'break') return '\n';
   return node.value ?? (node.children ?? []).map(toText).join('');
 };
@@ -63,12 +66,24 @@ const getBlock = (nodes: MarkdownNode[], title: string) => {
   return end === -1 ? rest : rest.slice(0, end);
 };
 
+/** Blocos do "Modo de preparo"; null quando a receita não tem esse título. */
+export const getStepsBlock = (nodes: MarkdownNode[]) =>
+  getBlock(nodes, 'modo de preparo');
+
 /** Parágrafo todo em itálico é observação, não um passo. */
-const isNote = (node: MarkdownNode) =>
+export const isNote = (node: MarkdownNode) =>
   !!node.children?.length &&
   node.children.every((child) => child.type === 'emphasis');
 
 const YIELD_PATTERN = /^rendimento(?: aproximado)?:\s*(.+?)\.?$/i;
+
+// Ex.: "Dica 1: …", "Obs.: …", "Sugestões de recheio: …"
+const TIP_PATTERN =
+  /^(?:dicas?|obs|observaç(?:ão|ões)|sugest(?:ão|ões))(?:\s[^.:]{1,30})?\s*[.:]/i;
+
+/** Rendimento e dicas escritos entre os passos não são passos. */
+export const isStepLine = (line: string) =>
+  !YIELD_PATTERN.test(line) && !TIP_PATTERN.test(line);
 
 /**
  * Lê ingredientes, passos e rendimento do Markdown da receita. Sem o título
@@ -80,7 +95,7 @@ export const parseRecipe = async (receita: string): Promise<ParsedRecipe> => {
 
   const ingredientsBlock = getBlock(nodes, 'ingredientes') ?? [];
   const stepsBlock =
-    getBlock(nodes, 'modo de preparo') ??
+    getStepsBlock(nodes) ??
     nodes.filter((node) => !ingredientsBlock.includes(node));
 
   const recipeYield = nodes
@@ -103,7 +118,7 @@ export const parseRecipe = async (receita: string): Promise<ParsedRecipe> => {
       node.type === 'list'
         ? getListItems(node)
         : node.type === 'paragraph' && !isNote(node)
-          ? toLines(node).filter((line) => !YIELD_PATTERN.test(line))
+          ? toLines(node).filter(isStepLine)
           : [];
 
     if (steps.length === 0) continue;

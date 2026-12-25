@@ -83,7 +83,7 @@ export default function Contact({ letsProfile }: Props) {
               </h3>
               <SocialNav
                 className="flex flex-wrap gap-sm"
-                linkClassName="flex items-center justify-center w-10 h-10 rounded-full hover:bg-primary hover:text-white transition-colors p-sm bg-white/80 shadow-sm"
+                linkClassName="flex items-center justify-center size-11 rounded-full hover:bg-primary hover:text-white transition-colors p-sm bg-white/80 shadow-sm"
                 iconClassName="text-xl"
                 noLabel
               />

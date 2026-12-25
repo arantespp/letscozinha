@@ -219,6 +219,7 @@ Ordem do conteúdo, baseada em psicologia de conversão:
 
 - **Preview limitado**: Apenas 2 parágrafos do modo de preparo, com gradiente
   de fade-out no segundo - Curiosity Gap
+- **CTA no topo**: link para o e-book, com preço, logo após o título
 - **Single CTA**: Foco total na conversão do e-book específico, zero distrações
 - **Scarcity Principle**: Preview limitado cria sensação de exclusividade
 
@@ -251,9 +252,9 @@ conexão contextual com o nome da receita, tom elegante sem linguagem vendedora.
 
 Estratégia de conversão em 3 momentos:
 
-1. **Hero** com valor imediato: capa (full-width no mobile) + descrição +
-   preço + CTA
-2. **Benefícios detalhados** para convencimento (campo `pagina_website` em prose)
+1. **Hero** com valor imediato: capa, preço e CTA na primeira tela, seguidos
+   da descrição
+2. **Benefícios detalhados** para convencimento (campo `pagina_website`)
 3. **CTA final com reforço visual** (imagem repetida + copy persuasivo) -
    Peak-End Rule e Mere Exposure Effect
 
@@ -263,11 +264,12 @@ Estratégia de conversão em 3 momentos:
 ### 📌 Aside Padrão (30% desktop)
 
 Todos os asides usam o componente `LayoutAside` configurável, permitindo
-ativar/desativar seções por rota com manutenção centralizada:
+ativar/desativar seções por rota: a página declara `Pagina.asideSections`
+(`false` esconde o aside):
 
 - **E-book em destaque**: Conversão principal (`featuredEbook`)
 - **Quem é a Lets Cozinha**: Credibilidade da marca (`whoIsLets`)
-- **Categorias**: Navegação relacionada (`categories`)
+- **Categorias**: As 7 com mais receitas e link para todas (`categories`)
 - **Newsletter personalizada**: Quando especificada (`newsletter`)
 
 **Exceções**:
@@ -275,7 +277,7 @@ ativar/desativar seções por rota com manutenção centralizada:
 - **Receita (`/receitas/:slug`)**: E-book como seção integrada no Content
 - **Categorias (`/categorias`)**: Não possui Aside
 - **E-books (`/ebooks`)**: Newsletter específica, sem featured ebook
-- **E-book (`/ebooks/:slug`)**: Aside minimal (apenas newsletter/contato)
+- **E-book (`/ebooks/:slug`)**: Aside minimal (apenas Conheça a Lets)
 
 ---
 
