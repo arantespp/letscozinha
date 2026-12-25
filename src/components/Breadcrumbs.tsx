@@ -1,59 +1,52 @@
-import * as React from 'react';
 import { getBreadcrumbSchema } from 'src/methods/getBreadcrumbSchema';
+import { JsonLd } from './JsonLd';
 
-type BreadcrumbItem = {
+/**
+ * Item do breadcrumb para navegação hierárquica
+ */
+export interface BreadcrumbItem {
+  /** Texto exibido no breadcrumb */
   name: string;
-  url?: string;
+  /** URL do link; dispensável no último item, que é a página atual */
   href?: string;
-  current?: boolean;
-};
+}
 
-export function Breadcrumbs({
-  breadcrumbs,
-  items,
-}: {
-  breadcrumbs?: BreadcrumbItem[];
-  items?: BreadcrumbItem[];
-}) {
-  // Usar items se breadcrumbs não for fornecido
-  const breadcrumbItems = breadcrumbs || items || [];
-
-  // Normalizar os itens para garantir que todos tenham a propriedade 'url'
-  const normalizedItems = breadcrumbItems.map((item) => ({
-    name: item.name,
-    url: item.url || item.href || '#',
-  }));
-
-  const breadcrumbSchema = getBreadcrumbSchema(normalizedItems);
-
+/**
+ * Trilha de navegação com o JSON-LD `BreadcrumbList` correspondente. O último
+ * item é a página atual e não é um link.
+ */
+export function Breadcrumbs({ items }: { items: BreadcrumbItem[] }) {
   return (
-    <nav aria-label="breadcrumb" className="py-2">
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema) }}
-      />
+    <nav aria-label="Breadcrumb" className="py-2">
+      <JsonLd schema={getBreadcrumbSchema(items)} />
       <ol className="flex flex-wrap items-center text-sm text-text-light">
-        {normalizedItems.map((breadcrumb, index) => (
-          <li
-            key={index}
-            className={`flex items-center ${
-              index < normalizedItems.length - 1
-                ? 'after:content-["/"] after:mx-2 after:text-text-muted'
-                : ''
-            }`}
-          >
-            <a
-              href={breadcrumb.url}
-              className={`hover:text-text-strong ${
-                index === normalizedItems.length - 1
-                  ? 'text-text-strong font-medium'
-                  : ''
+        {items.map(({ name, href }, index) => {
+          const isCurrent = index === items.length - 1;
+
+          return (
+            <li
+              key={name}
+              className={`flex items-center ${
+                isCurrent
+                  ? ''
+                  : 'after:content-["/"] after:mx-2 after:text-text-muted'
               }`}
             >
-              {breadcrumb.name}
-            </a>
-          </li>
-        ))}
+              {isCurrent || !href ? (
+                <span
+                  aria-current={isCurrent ? 'page' : undefined}
+                  className="text-text-strong font-medium"
+                >
+                  {name}
+                </span>
+              ) : (
+                <a href={href} className="hover:text-text-strong">
+                  {name}
+                </a>
+              )}
+            </li>
+          );
+        })}
       </ol>
     </nav>
   );

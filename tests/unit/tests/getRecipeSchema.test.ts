@@ -1,4 +1,6 @@
+import { SOCIAL_PROFILES } from 'src/constants';
 import { getRecipeSchema } from 'src/methods/getRecipeSchema';
+import { ebook } from '../fixtures/ebook';
 import { recipe50, recipe79, recipe87 } from '../fixtures/recipes';
 
 test('getRecipeSchema for recipe50 should return a valid RecipeSchema', async () => {
@@ -8,6 +10,7 @@ test('getRecipeSchema for recipe50 should return a valid RecipeSchema', async ()
     '@type': 'Recipe',
     name: 'Acém ao forno com batatas ao murro',
     url: 'https://www.letscozinha.com.br/receitas/acem-ao-forno-com-batatas-ao-murro',
+    inLanguage: 'pt-BR',
     image: [
       {
         '@type': 'ImageObject',
@@ -36,7 +39,10 @@ test('getRecipeSchema for recipe50 should return a valid RecipeSchema', async ()
     ],
     author: {
       '@type': 'Person',
+      '@id': 'https://www.letscozinha.com.br/conheca-a-lets#lets',
       name: 'Letícia Ferreira',
+      url: 'https://www.letscozinha.com.br/conheca-a-lets',
+      sameAs: SOCIAL_PROFILES,
       description:
         'Olá, sou a Letícia!\n\nBem-vindos ao meu site de receitas! Aqui compartilho um pouco do meu prazer em cozinhar e em comer, com dicas e receitas para um dia a dia mais prático, saudável e saboroso. Aventurem-se nesse mundo de possibilidades que é a cozinha!',
       image: {
@@ -52,7 +58,8 @@ test('getRecipeSchema for recipe50 should return a valid RecipeSchema', async ()
         },
       },
     },
-    datePublished: '2024-07-25T00:42:08.069Z',
+    datePublished: recipe50.createdAt,
+    dateModified: '2024-07-25T00:42:08.069Z',
     description: recipe50.meta_descricao,
     keywords:
       'acém ao forno, receita de acém, batatas ao murro, acém com batatas, carne de acém, acém assado, receita de carne no forno, prato principal carne',
@@ -69,32 +76,39 @@ test('getRecipeSchema for recipe50 should return a valid RecipeSchema', async ()
       '1 colher (sobremesa) de cachaça',
       'água para o molho, se necessário',
     ],
-    recipeCategory: 'Carnes/Frango/Peixe',
+    recipeCategory: ['Carnes/Frango/Peixe'],
     recipeInstructions: [
       {
-        '@type': 'HowToStep',
-        name: 'Carne - Passo 1',
-        text: 'Coloque o acém em uma forma, passe o sal grosso, coloque duas folhas de louro e a cebola ralada por cima. Cubra com papel alumínio e leve ao forno a 200 graus por uns 40 minutos. Retire o papel alumínio, regue a carne com o caldo que soltou e deixe por mais uns 30 minutos no forno ou até que você veja que a carne está macia.',
+        '@type': 'HowToSection',
+        name: 'Carne',
+        itemListElement: [
+          {
+            '@type': 'HowToStep',
+            text: 'Coloque o acém em uma forma, passe o sal grosso, coloque duas folhas de louro e a cebola ralada por cima. Cubra com papel alumínio e leve ao forno a 200 graus por uns 40 minutos. Retire o papel alumínio, regue a carne com o caldo que soltou e deixe por mais uns 30 minutos no forno ou até que você veja que a carne está macia.',
+          },
+          {
+            '@type': 'HowToStep',
+            text: 'Retire a carne do forno e deixe-a descansar, em uma tábua, por pelo menos 10 minutos antes de cortar.',
+          },
+          {
+            '@type': 'HowToStep',
+            text: 'Enquanto isso, em uma panela, coloque a cebola que estava por cima, as folhas de louro e o caldo que ficou no fundo da forma. Junte a mostarda e o amido de milho diluído em um pouco de água. A água, se achar necessária, vá acrescentando aos poucos; a quantidade vai depender do quanto de caldo a carne soltou e de como você prefere o molho; mais encorpado ou mais líquido. Acrescente a cachaça e mexa, em fogo baixo, até engrossar. Passe o molho pela peneira para separar os pedacinhos da cebola e as folhas de louro.',
+          },
+          {
+            '@type': 'HowToStep',
+            text: 'Para finalizar, corte a carne e passe os pedaços em uma frigideira com um pouquinho de manteiga.',
+          },
+        ],
       },
       {
-        '@type': 'HowToStep',
-        name: 'Carne - Passo 2',
-        text: 'Retire a carne do forno e deixe-a descansar, em uma tábua, por pelo menos 10 minutos antes de cortar.',
-      },
-      {
-        '@type': 'HowToStep',
-        name: 'Carne - Passo 3',
-        text: 'Enquanto isso, em uma panela, coloque a cebola que estava por cima, as folhas de louro e o caldo que ficou no fundo da forma. Junte a mostarda e o amido de milho diluído em um pouco de água. A água, se achar necessária, vá acrescentando aos poucos; a quantidade vai depender do quanto de caldo a carne soltou e de como você prefere o molho; mais encorpado ou mais líquido. Acrescente a cachaça e mexa, em fogo baixo, até engrossar. Passe o molho pela peneira para separar os pedacinhos da cebola e as folhas de louro.',
-      },
-      {
-        '@type': 'HowToStep',
-        name: 'Carne - Passo 4',
-        text: 'Para finalizar, corte a carne e passe os pedaços em uma frigideira com um pouquinho de manteiga.',
-      },
-      {
-        '@type': 'HowToStep',
-        name: 'Batatas - Passo 1',
-        text: 'Lave as batatas com a casca e besunte-as com uma mistura de sal, orégano, manteiga e pimenta do reino. Embrulhe-as no papel alumínio e leve ao forno junto com a carne. As batatas ficaram no forno o tempo que carne ficou mais o tempo de preparo do molho e finalização da carne na frigideira. Para saber se as batatas estão boas, espete um garfo e verifique se estão macias. Retire as batatas do forno e antes de desembrulhá-las, dê uma amassada nelas com a palma das mãos',
+        '@type': 'HowToSection',
+        name: 'Batatas',
+        itemListElement: [
+          {
+            '@type': 'HowToStep',
+            text: 'Lave as batatas com a casca e besunte-as com uma mistura de sal, orégano, manteiga e pimenta do reino. Embrulhe-as no papel alumínio e leve ao forno junto com a carne. As batatas ficaram no forno o tempo que carne ficou mais o tempo de preparo do molho e finalização da carne na frigideira. Para saber se as batatas estão boas, espete um garfo e verifique se estão macias. Retire as batatas do forno e antes de desembrulhá-las, dê uma amassada nelas com a palma das mãos',
+          },
+        ],
       },
     ],
   });
@@ -107,6 +121,7 @@ test('getRecipeSchema for recipe79 should return a valid RecipeSchema', async ()
     '@type': 'Recipe',
     name: 'Arroz à piamontese',
     url: 'https://www.letscozinha.com.br/receitas/arroz-a-piamontese',
+    inLanguage: 'pt-BR',
     image: [
       {
         '@type': 'ImageObject',
@@ -123,7 +138,10 @@ test('getRecipeSchema for recipe79 should return a valid RecipeSchema', async ()
     ],
     author: {
       '@type': 'Person',
+      '@id': 'https://www.letscozinha.com.br/conheca-a-lets#lets',
       name: 'Letícia Ferreira',
+      url: 'https://www.letscozinha.com.br/conheca-a-lets',
+      sameAs: SOCIAL_PROFILES,
       description:
         'Olá, sou a Letícia!\n\nBem-vindos ao meu site de receitas! Aqui compartilho um pouco do meu prazer em cozinhar e em comer, com dicas e receitas para um dia a dia mais prático, saudável e saboroso. Aventurem-se nesse mundo de possibilidades que é a cozinha!',
       image: {
@@ -139,7 +157,8 @@ test('getRecipeSchema for recipe79 should return a valid RecipeSchema', async ()
         },
       },
     },
-    datePublished: '2024-07-25T00:44:44.244Z',
+    datePublished: recipe79.createdAt,
+    dateModified: '2024-07-25T00:44:44.244Z',
     description: recipe79.meta_descricao,
     keywords:
       'Arroz à Piamontese, receita de Arroz à Piamontese, como fazer Arroz à Piamontese, Arroz à Piamontese fácil, Arroz à Piamontese cremoso, receita com creme de leite, prato principal sofisticado, receitas clássicas, Arroz à Piamontese com champignon',
@@ -153,16 +172,13 @@ test('getRecipeSchema for recipe79 should return a valid RecipeSchema', async ()
       'Champignon fatiado a gosto',
       'Sal, pimenta do reino e cheiro verde a gosto',
     ],
-    recipeCategory: '',
     recipeInstructions: [
       {
         '@type': 'HowToStep',
-        name: 'Passo 1',
         text: 'Em uma panela, em fogo médio, refogue a cebola na manteiga. Acrescente o arroz e dê mais uma refogada. Abaixe o fogo e adicione o leite, o creme de leite e o queijo. Tempere com o sal e a pimenta. Mexa bem até que fique consistente. Junte o champignon e finalize com o cheiro verde.',
       },
       {
         '@type': 'HowToStep',
-        name: 'Passo 2',
         text: 'Se quiser, pode incrementar com presunto, ervilha, palmito etc.',
       },
     ],
@@ -178,4 +194,28 @@ test('getRecipeSchema for recipe87, without images, should omit image', async ()
     description: recipe87.meta_descricao,
   });
   expect(schema).not.toHaveProperty('image');
+});
+
+test('receita exclusiva só expõe os passos do preview', async () => {
+  const schema = await getRecipeSchema({
+    ...recipe79,
+    documentId: 'recipe79',
+    descricao: '',
+    receita:
+      '## Ingredientes\n\n- 1 ovo\n\n## Modo de preparo\n\nUm.\n\nDois.\n\nTrês.\n\n_Rendimento aproximado: 6 bolinhos._',
+    imagens: [],
+    categorias: [],
+    mostrar_ebook: ebook,
+  });
+
+  expect(schema).toMatchObject({
+    isAccessibleForFree: false,
+    recipeInstructions: [
+      { '@type': 'HowToStep', text: 'Um.' },
+      { '@type': 'HowToStep', text: 'Dois.' },
+    ],
+  });
+  expect(schema).not.toHaveProperty('recipeIngredient');
+  expect(schema).not.toHaveProperty('recipeYield');
+  expect(schema).not.toHaveProperty('recipeCategory');
 });

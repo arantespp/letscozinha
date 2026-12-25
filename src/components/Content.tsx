@@ -1,19 +1,5 @@
 import * as React from 'react';
-import { Breadcrumbs } from './Breadcrumbs';
-
-/**
- * Item do breadcrumb para navegação hierárquica
- */
-export interface BreadcrumbItem {
-  /** Texto exibido no breadcrumb */
-  name: string;
-  /** URL do link (opcional para página atual) */
-  href?: string;
-  /** Alternativa para href */
-  url?: string;
-  /** Marca se é o item atual (opcional) */
-  current?: boolean;
-}
+import { Breadcrumbs, type BreadcrumbItem } from './Breadcrumbs';
 
 /**
  * Props do componente Content
@@ -39,13 +25,7 @@ interface ContentSectionProps {
   children: React.ReactNode;
   /** Variante da seção para espaçamento */
   variant?:
-    | 'default'
-    | 'hero'
-    | 'content'
-    | 'list'
-    | 'meta'
-    | 'tight'
-    | 'loose';
+    'default' | 'hero' | 'content' | 'list' | 'meta' | 'tight' | 'loose';
   /** Classes CSS adicionais */
   className?: string;
 }
@@ -72,9 +52,9 @@ export function Content({
     <div className={`w-full ${className}`}>
       {/* Breadcrumb Navigation */}
       {breadcrumb && breadcrumb.length > 0 && (
-        <nav aria-label="Breadcrumb" className="mb-md">
+        <div className="mb-md">
           <Breadcrumbs items={breadcrumb} />
-        </nav>
+        </div>
       )}
 
       {/* Page Header */}

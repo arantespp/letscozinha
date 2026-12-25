@@ -4,7 +4,6 @@ import { getOptimizedImageProps } from 'src/methods/generateNextImageSizesString
 import Image from 'next/image';
 import { useState, useCallback, useEffect, useRef } from 'react';
 import { CMSImages } from 'src/cms/types';
-import { getImageSchema } from 'src/methods/getImageSchema';
 
 // Configurações de tamanho específicas para imagens de receitas
 const mainImageSizes = [
@@ -116,14 +115,10 @@ export function RecipeImages({ images }: { images: CMSImages }) {
     useDefaultSizes: false,
   });
 
-  // Gerando dados estruturados para SEO
-  const imageSchema = getImageSchema(activeImageData);
+  const alt = images[activeImage].alt || `Imagem ${activeImage + 1} da receita`;
 
   return (
     <div className="flex flex-col gap-sm">
-      {/* Dados estruturados para SEO */}
-      <script type="application/ld+json">{JSON.stringify(imageSchema)}</script>
-
       {/* Indicador de posição (Hick's Law - clareza de contexto) */}
       {images.length > 1 && (
         <div className="flex justify-between items-center mb-xs">
@@ -141,8 +136,6 @@ export function RecipeImages({ images }: { images: CMSImages }) {
         className={`aspect-[4/3] relative rounded-lg overflow-hidden shadow-sm group ${
           images.length > 1 ? 'cursor-pointer' : ''
         }`}
-        role="img"
-        aria-label={`Imagem ${activeImage + 1} de ${images.length}: ${activeImageData.alt || 'Imagem da receita'}`}
         onClick={handleImageClick}
         onTouchStart={handleTouchStart}
         onTouchEnd={handleTouchEnd}
@@ -150,7 +143,7 @@ export function RecipeImages({ images }: { images: CMSImages }) {
         <Image
           className="object-cover object-center transition-all duration-300 group-hover:scale-[1.02]"
           src={activeImageData.url}
-          alt={activeImageData.alt || `Imagem ${activeImage + 1} da receita`}
+          alt={alt}
           {...mainImageProps}
         />
 
@@ -208,7 +201,7 @@ export function RecipeImages({ images }: { images: CMSImages }) {
               >
                 <Image
                   src={image.formats?.thumbnail?.url || image.url}
-                  alt={`Imagem ${index + 1}`}
+                  alt={image.alt || `Imagem ${index + 1} da receita`}
                   width={80}
                   height={80}
                   className="w-full h-full object-cover"

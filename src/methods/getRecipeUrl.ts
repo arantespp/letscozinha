@@ -1,6 +1,5 @@
 import { getUrl } from './getUrl';
-import type { Recipe } from 'src/cms/recipes';
 
-export function getRecipeUrl(recipe: Recipe) {
+export function getRecipeUrl(recipe: { slug: string }) {
   return getUrl(`/receitas/${recipe.slug}`);
 }
