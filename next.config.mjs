@@ -6,6 +6,7 @@ const nextConfig = {
   // Pages Router não aceita rota dinâmica com sufixo (`[slug].md`).
   rewrites: async () => [
     { source: '/feed.xml', destination: '/api/feed.xml' },
+    { source: '/fotos/:id([^/]+)\\.jpg', destination: '/api/fotos/:id' },
     {
       source: '/:collection(receitas|categorias|ebooks)\\.md',
       destination: '/api/md/:collection',
@@ -23,6 +24,11 @@ const nextConfig = {
     remotePatterns: [
       {
         hostname: 'cdn.lets.rocks',
+      },
+      {
+        protocol: 'https',
+        hostname: 'www.letscozinha.com.br',
+        pathname: '/fotos/**',
       },
     ],
   },

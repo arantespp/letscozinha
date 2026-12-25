@@ -1,0 +1,460 @@
+# MCP de admin: cadastro de receitas no naturali. Publicação: README.md.
+# Entra, com um código por e-mail, quem está cadastrado como actor do projeto.
+# Listar exige acesso de leitura à coleção inteira; a escrita fica restrita às
+# pastas de receitas e de fotos.
+resources:
+  Acesso:
+    type: policy
+    properties:
+      name: cms-admin
+      document:
+        statement:
+          - effect: Allow
+            action:
+              - documents:ListDocuments
+              - documents:GetDocument
+            resource:
+              - sub: srn:project/${ProjectId}/document
+          - effect: Allow
+            action:
+              - documents:CreateDocument
+              - documents:UpdateDocument
+            resource:
+              - sub: srn:project/${ProjectId}/path/receitas/*
+          - effect: Allow
+            action:
+              - files:GetFile
+            resource:
+              - sub: srn:project/${ProjectId}/file
+          - effect: Allow
+            action:
+              - files:DownloadFile
+              - files:UploadFile
+            resource:
+              - sub: srn:project/${ProjectId}/path/fotos/**/*
+  Funcao:
+    type: function
+    properties:
+      name: cms-admin
+      description: Regras do cadastro de receitas.
+      source:
+        file: index.ts
+      timeout_seconds: 30
+      policy_ids:
+        - ref: Acesso
+  ListarReceitas:
+    type: tool
+    properties:
+      name: listar-receitas
+      type: http
+      description:
+        Lista as receitas, das mais recentes às mais antigas, com o total. Os filtros
+        se somam.
+      parameters:
+        type: object
+        properties:
+          acao:
+            type: string
+          busca:
+            type: string
+            description: Palavras do nome ou dos termos de busca.
+          categoria:
+            type: string
+            description: Slug de uma categoria.
+          situacao:
+            type: string
+            enum:
+              - publicada
+              - rascunho
+          limite:
+            type: integer
+            minimum: 1
+            maximum: 100
+            description: 'Padrão: 20.'
+        required:
+          - acao
+        additionalProperties: false
+      preset_parameters:
+        acao: listar-receitas
+      execute:
+        url:
+          ref_attr: Funcao.url
+        auth:
+          type: tool_assertion
+  LerReceita:
+    type: tool
+    properties:
+      name: ler-receita
+      type: http
+      description:
+        Mostra uma receita completa. Em um rascunho, diz também o que falta para
+        publicar.
+      parameters:
+        type: object
+        properties:
+          acao:
+            type: string
+          slug:
+            type: string
+            description: Slug da receita, como aparece em listar-receitas.
+        required:
+          - acao
+          - slug
+        additionalProperties: false
+      preset_parameters:
+        acao: ler-receita
+      execute:
+        url:
+          ref_attr: Funcao.url
+        auth:
+          type: tool_assertion
+  CriarReceita:
+    type: tool
+    properties:
+      name: criar-receita
+      type: http
+      description:
+        Cria uma receita como rascunho, que não aparece no site. O slug sai do
+        nome e não muda depois.
+      parameters:
+        type: object
+        properties:
+          acao:
+            type: string
+          nome:
+            type: string
+            description: Nome da receita, como aparece no título da página.
+            maxLength: 120
+          descricao:
+            type: string
+            description: Apresentação da receita, de duas a quatro frases.
+          receita:
+            type: string
+            description:
+              'Texto em Markdown. Começa com "## Ingredientes" e uma lista com
+              "- "; depois "## Modo de preparo", um passo por parágrafo, sem numerar. Partes
+              (massa, cobertura) usam "###" dentro das duas seções. O rendimento vai no fim,
+              como "_Rendimento: 8 porções._".'
+          categorias:
+            type: array
+            items:
+              type: string
+            description: Slugs das categorias, vistos em listar-categorias.
+          meta_descricao:
+            type: string
+            description: Resumo que aparece no Google, com até 160 caracteres.
+            maxLength: 200
+          keywords:
+            type: string
+            description: Termos de busca, separados por vírgula.
+          instagram_posts:
+            type: array
+            items:
+              type: string
+              pattern: ^https://www\.instagram\.com/
+            description: Endereços das publicações do Instagram com a receita.
+          mostrar_ebook:
+            type: string
+            description:
+              'Slug do e-book, visto em listar-ebooks, quando a receita é exclusiva
+              dele: a página passa a vender o e-book em vez de mostrar o preparo. Vazio torna
+              a receita aberta.'
+        required:
+          - acao
+          - nome
+          - receita
+          - descricao
+          - meta_descricao
+          - keywords
+          - categorias
+        additionalProperties: false
+      preset_parameters:
+        acao: criar-receita
+      execute:
+        url:
+          ref_attr: Funcao.url
+        auth:
+          type: tool_assertion
+  AtualizarReceita:
+    type: tool
+    properties:
+      name: atualizar-receita
+      type: http
+      description:
+        Altera só os campos enviados. Em uma receita publicada, a mudança vai para
+        o site.
+      parameters:
+        type: object
+        properties:
+          acao:
+            type: string
+          slug:
+            type: string
+            description: Slug da receita, como aparece em listar-receitas.
+          nome:
+            type: string
+            description: Nome da receita, como aparece no título da página.
+            maxLength: 120
+          descricao:
+            type: string
+            description: Apresentação da receita, de duas a quatro frases.
+          receita:
+            type: string
+            description:
+              'Texto em Markdown. Começa com "## Ingredientes" e uma lista com
+              "- "; depois "## Modo de preparo", um passo por parágrafo, sem numerar. Partes
+              (massa, cobertura) usam "###" dentro das duas seções. O rendimento vai no fim,
+              como "_Rendimento: 8 porções._".'
+          categorias:
+            type: array
+            items:
+              type: string
+            description: Slugs das categorias, vistos em listar-categorias.
+          meta_descricao:
+            type: string
+            description: Resumo que aparece no Google, com até 160 caracteres.
+            maxLength: 200
+          keywords:
+            type: string
+            description: Termos de busca, separados por vírgula.
+          instagram_posts:
+            type: array
+            items:
+              type: string
+              pattern: ^https://www\.instagram\.com/
+            description: Endereços das publicações do Instagram com a receita.
+          mostrar_ebook:
+            type: string
+            description:
+              'Slug do e-book, visto em listar-ebooks, quando a receita é exclusiva
+              dele: a página passa a vender o e-book em vez de mostrar o preparo. Vazio torna
+              a receita aberta.'
+          fotos:
+            type: array
+            description:
+              As fotos que ficam na receita, na ordem; a primeira é a capa. As
+              que não estiverem na lista saem.
+            items:
+              type: object
+              properties:
+                url:
+                  type: string
+                  description: Endereço da foto, visto em ler-receita.
+                alt:
+                  type: string
+                  description: O que a foto mostra, para leitores de tela.
+              required:
+                - url
+              additionalProperties: false
+        required:
+          - acao
+          - slug
+        additionalProperties: false
+      preset_parameters:
+        acao: atualizar-receita
+      execute:
+        url:
+          ref_attr: Funcao.url
+        auth:
+          type: tool_assertion
+  PublicarReceita:
+    type: tool
+    properties:
+      name: publicar-receita
+      type: http
+      description:
+        Põe um rascunho no site. Recusa, dizendo o que falta, se ele estiver incompleto.
+        Use só depois que a pessoa aprovar o texto.
+      parameters:
+        type: object
+        properties:
+          acao:
+            type: string
+          slug:
+            type: string
+            description: Slug da receita, como aparece em listar-receitas.
+        required:
+          - acao
+          - slug
+        additionalProperties: false
+      preset_parameters:
+        acao: publicar-receita
+      execute:
+        url:
+          ref_attr: Funcao.url
+        auth:
+          type: tool_assertion
+  DespublicarReceita:
+    type: tool
+    properties:
+      name: despublicar-receita
+      type: http
+      description: Tira uma receita do site e a devolve a rascunho, sem apagar nada.
+      parameters:
+        type: object
+        properties:
+          acao:
+            type: string
+          slug:
+            type: string
+            description: Slug da receita, como aparece em listar-receitas.
+        required:
+          - acao
+          - slug
+        additionalProperties: false
+      preset_parameters:
+        acao: despublicar-receita
+      execute:
+        url:
+          ref_attr: Funcao.url
+        auth:
+          type: tool_assertion
+  PrepararEnvioDeFotos:
+    type: tool
+    properties:
+      name: preparar-envio-de-fotos
+      type: http
+      description:
+        Cria um link, válido por 15 minutos, para a pessoa enviar fotos da receita
+        pelo celular ou computador.
+      parameters:
+        type: object
+        properties:
+          acao:
+            type: string
+          slug:
+            type: string
+            description: Slug da receita, como aparece em listar-receitas.
+          quantidade:
+            type: integer
+            minimum: 1
+            maximum: 10
+            description: 'Quantas fotos o link aceita. Padrão: 5.'
+        required:
+          - acao
+          - slug
+        additionalProperties: false
+      preset_parameters:
+        acao: preparar-envio-de-fotos
+      execute:
+        url:
+          ref_attr: Funcao.url
+        auth:
+          type: tool_assertion
+  AdicionarFotos:
+    type: tool
+    properties:
+      name: adicionar-fotos
+      type: http
+      description: Põe na receita as fotos enviadas pelo link, depois das que ela já tem.
+      parameters:
+        type: object
+        properties:
+          acao:
+            type: string
+          slug:
+            type: string
+            description: Slug da receita, como aparece em listar-receitas.
+        required:
+          - acao
+          - slug
+        additionalProperties: false
+      preset_parameters:
+        acao: adicionar-fotos
+      execute:
+        url:
+          ref_attr: Funcao.url
+        auth:
+          type: tool_assertion
+  ListarCategorias:
+    type: tool
+    properties:
+      name: listar-categorias
+      type: http
+      description: Lista as categorias, com nome e slug.
+      parameters:
+        type: object
+        properties:
+          acao:
+            type: string
+        required:
+          - acao
+        additionalProperties: false
+      preset_parameters:
+        acao: listar-categorias
+      execute:
+        url:
+          ref_attr: Funcao.url
+        auth:
+          type: tool_assertion
+  ListarEbooks:
+    type: tool
+    properties:
+      name: listar-ebooks
+      type: http
+      description: Lista os e-books, com título, slug e preço.
+      parameters:
+        type: object
+        properties:
+          acao:
+            type: string
+        required:
+          - acao
+        additionalProperties: false
+      preset_parameters:
+        acao: listar-ebooks
+      execute:
+        url:
+          ref_attr: Funcao.url
+        auth:
+          type: tool_assertion
+  Servidor:
+    type: mcp_server
+    properties:
+      name: cms-admin
+      title: Admin do Lets Cozinha
+      website_url: https://www.letscozinha.com.br
+      instructions: |
+        Cadastro de receitas do site Lets Cozinha. Escreva tudo em português do Brasil.
+
+        Para uma receita nova: procure com listar-receitas se ela já existe, veja as categorias, crie o rascunho com criar-receita, passe o link de preparar-envio-de-fotos e, quando a pessoa disser que enviou, use adicionar-fotos. Mostre o resultado e só publique quando a pessoa aprovar.
+
+        Não invente ingredientes, quantidades, tempos ou rendimento: pergunte o que faltar. A descrição, a meta_descricao e as keywords você pode redigir a partir da receita.
+      tools:
+        - tool_id:
+            ref: ListarReceitas
+          name: listar-receitas
+        - tool_id:
+            ref: LerReceita
+          name: ler-receita
+        - tool_id:
+            ref: CriarReceita
+          name: criar-receita
+        - tool_id:
+            ref: AtualizarReceita
+          name: atualizar-receita
+        - tool_id:
+            ref: PublicarReceita
+          name: publicar-receita
+        - tool_id:
+            ref: DespublicarReceita
+          name: despublicar-receita
+        - tool_id:
+            ref: PrepararEnvioDeFotos
+          name: preparar-envio-de-fotos
+        - tool_id:
+            ref: AdicionarFotos
+          name: adicionar-fotos
+        - tool_id:
+            ref: ListarCategorias
+          name: listar-categorias
+        - tool_id:
+            ref: ListarEbooks
+          name: listar-ebooks
+      auth:
+        type: oauth
+        mode: actors
+        sign_up: existing
+outputs:
+  McpUrl:
+    ref_attr: Servidor.url

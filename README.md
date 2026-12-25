@@ -37,6 +37,7 @@ pnpm dev        # http://localhost:3000
 | `pnpm analyze`      | Build com análise de bundle                    |
 | `pnpm index-now`    | Submete as URLs do sitemap publicado ao IndexNow |
 | `pnpm print-recipe` | Imprime uma receita do CMS no terminal         |
+| `pnpm deploy:cms-admin` | Publica o MCP de admin no naturali         |
 
 ### Variáveis de Ambiente
 
@@ -59,6 +60,7 @@ pnpm dev        # http://localhost:3000
 - **Tailwind CSS** com tema centralizado (design tokens em `globals.css`)
 - **Strapi** (headless CMS) - receitas, categorias, e-books e single types (`src/cms/`)
 - **naturali** - fonte de conteúdo alternativa ao Strapi, ativada por `CMS_PROVIDER=naturali` (`src/cms/naturali.ts`): cada conteúdo é um documento em `/receitas`, `/categorias`, `/ebooks` ou `/paginas`, com o corpo em Markdown e os campos em `metadata`; a busca e as recomendações também saem dele
+- **MCP de admin** - cadastro de receitas no naturali pelo Claude (`cms-admin/`, descrito abaixo)
 - **Meilisearch** - busca de receitas e e-books com busca semântica (embedders OpenAI)
 - **Listmonk** - newsletter, via rota interna `/api/subscribe`
 - **Layout compartilhado** - `_app.tsx` renderiza header, footer e o `LayoutAside` quando a página retorna `asideData` em `getStaticProps`
@@ -74,6 +76,29 @@ src/
 ├── cms/                  # Acesso ao Strapi, naturali e Meilisearch
 ├── components/           # Componentes reutilizáveis
 └── methods/              # Helpers compartilhados
+cms-admin/                # MCP de admin: função e template do naturali
+```
+
+### MCP de Admin
+
+As receitas do naturali são cadastradas em conversa com o Claude, por um
+servidor MCP hospedado no próprio naturali. Para conectar, adicione a URL dele
+(saída `McpUrl` do deploy) como conector personalizado no Claude e entre com o
+código enviado ao seu e-mail.
+
+Só entra quem está cadastrado: cada pessoa é um _actor_ do projeto no naturali
+com `external_id` igual a `email:<endereço>`. Apagar o _actor_ retira o acesso.
+
+- **Rascunho antes de publicar**: `criar-receita` grava com `rascunho: true`, que o site ignora. `publicar-receita` recusa uma receita sem descrição, resumo, categoria, foto ou uma das seções obrigatórias
+- **Nada é apagado**: `despublicar-receita` devolve a receita a rascunho, e o naturali guarda as versões anteriores
+- **Fotos**: `preparar-envio-de-fotos` cria um link de `/enviar-fotos`, onde a pessoa escolhe as fotos; o navegador as reduz e envia direto ao naturali. O site as serve em `/fotos/<id>.jpg`
+- **Acesso**: a função só grava em `/receitas` e `/fotos`
+
+`cms-admin/index.ts` tem as regras e `cms-admin/template.yaml` declara a função,
+as ferramentas, as permissões e o servidor. Para publicar uma mudança:
+
+```bash
+NATURALI_TOKEN=... pnpm deploy:cms-admin --project-id proj_... --formation-id form_...
 ```
 
 ---
