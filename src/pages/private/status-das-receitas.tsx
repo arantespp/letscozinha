@@ -3,7 +3,7 @@ import type { GetServerSideProps } from 'next';
 import { LinkIcon } from 'src/icons/icons';
 import { getAllCategories } from 'src/cms/categories';
 import { getAllRecipes } from 'src/cms/recipes';
-import { getRecipeSchema } from 'src/methods/getRecipeSchema';
+import { parseRecipe } from 'src/methods/parseRecipe';
 import Head from 'next/head';
 
 const checkIfBadSlug = (slug: string) => {
@@ -231,23 +231,9 @@ export const getServerSideProps: GetServerSideProps<Props> = async () => {
   const recipesWithStatus = (
     await Promise.all(
       allRecipes.map(async (recipe) => {
-        const schema = await getRecipeSchema(recipe);
-
-        const noFormatted = (() => {
-          if (!schema?.recipeIngredient) return true;
-          if (
-            Array.isArray(schema?.recipeIngredient) &&
-            schema?.recipeIngredient.length <= 1
-          )
-            return true;
-          if (!schema?.recipeInstructions) return true;
-          if (
-            Array.isArray(schema?.recipeInstructions) &&
-            schema?.recipeInstructions.length <= 1
-          )
-            return true;
-          return false;
-        })();
+        const { ingredients, sections } = await parseRecipe(recipe.receita);
+        const steps = sections.flatMap((section) => section.steps);
+        const noFormatted = ingredients.length <= 1 || steps.length <= 1;
 
         const status: RecipeStatus = {
           noImages: !recipe.imagens || recipe.imagens.length === 0,
@@ -286,19 +272,18 @@ export const getServerSideProps: GetServerSideProps<Props> = async () => {
 
   const { allCategories } = await getAllCategories();
 
-  const categoriesWithStatus = allCategories
-    .map((category) => {
-      const recipes = recipesWithStatus.filter((r) =>
-        r.categorias?.some((c) => c.documentId === category.documentId)
-      );
-      const status: CategoryStatus = {
-        badSlug: checkIfBadSlug(category.slug),
-        noRecipes: recipes.length === 0,
-      };
-      const cmsUrl = `${process.env.CMS_URL}/admin/content-manager/collection-types/api::lets-cozinha-categoria.lets-cozinha-categoria/${category.documentId}`;
-      const isComplete = Object.values(status).every((v) => !v);
-      return { ...category, status, cmsUrl, isComplete };
-    });
+  const categoriesWithStatus = allCategories.map((category) => {
+    const recipes = recipesWithStatus.filter((r) =>
+      r.categorias?.some((c) => c.documentId === category.documentId)
+    );
+    const status: CategoryStatus = {
+      badSlug: checkIfBadSlug(category.slug),
+      noRecipes: recipes.length === 0,
+    };
+    const cmsUrl = `${process.env.CMS_URL}/admin/content-manager/collection-types/api::lets-cozinha-categoria.lets-cozinha-categoria/${category.documentId}`;
+    const isComplete = Object.values(status).every((v) => !v);
+    return { ...category, status, cmsUrl, isComplete };
+  });
 
   return {
     props: {

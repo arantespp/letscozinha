@@ -15,7 +15,7 @@ import {
 import { Card } from './Card';
 import { CopyIcon } from 'src/icons/icons';
 import { getRecipeUrl } from 'src/methods/getRecipeUrl';
-import type { Recipe } from '../cms/recipes';
+import type { PublicRecipe } from 'src/methods/publicContent';
 
 const size = 42;
 const windowHeight = 800;
@@ -35,7 +35,7 @@ const windowWidth = 800;
  *
  * @param recipe - Objeto da receita a ser compartilhada
  */
-export const RecipeShare = ({ recipe }: { recipe: Recipe }) => {
+export const RecipeShare = ({ recipe }: { recipe: PublicRecipe }) => {
   const [isCopied, setIsCopied] = React.useState(false);
   const shareUrl = getRecipeUrl(recipe);
   const title = recipe.nome || 'Receita';

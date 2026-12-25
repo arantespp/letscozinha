@@ -10,7 +10,13 @@ import { getLetsSchema } from 'src/methods/getLetsSchema';
 import { getPageTitle } from 'src/methods/getPageTitle';
 import { getUrl } from 'src/methods/getUrl';
 import { SocialNav } from 'src/components/SocialNav';
-import type { Recipe } from 'src/cms/recipes';
+import {
+  pickRecipeForCard,
+  type RecipeForCard,
+} from 'src/methods/publicContent';
+import { getNotFound, getRevalidate } from 'src/methods/pageFailure';
+import { getMetaDescription } from 'src/methods/getMetaDescription';
+import type { Person, ProfilePage } from 'schema-dts';
 import { getAsideData, type AsideData } from 'src/methods/getAsideData';
 
 type LetsProfile = {
@@ -22,8 +28,8 @@ type LetsProfile = {
 
 type Props = {
   letsProfile: LetsProfile;
-  favoriteRecipes: Recipe[];
-  letsSchema: any;
+  favoriteRecipes: RecipeForCard[];
+  letsSchema: Person | null;
   asideData: AsideData;
   textoCompletoCompiledSource: string;
 };
@@ -34,22 +40,30 @@ export default function ConhecaALets({
   letsSchema,
   textoCompletoCompiledSource,
 }: Props) {
-  const title = getPageTitle(letsProfile.nome);
+  const title = getPageTitle(`${letsProfile.nome}, autora das receitas`);
+  const description = getMetaDescription(letsProfile.resumo);
+  const profileSchema: ProfilePage | null = letsSchema
+    ? {
+        '@type': 'ProfilePage',
+        url: getUrl('/conheca-a-lets'),
+        mainEntity: letsSchema,
+      }
+    : null;
 
   return (
     <>
       <Head>
         <title>{title}</title>
-        <meta name="description" content={letsProfile.resumo} />
+        <meta name="description" content={description} />
         <link rel="canonical" href={getUrl('/conheca-a-lets')} />
         <meta property="og:title" content={title} />
-        <meta property="og:description" content={letsProfile.resumo} />
+        <meta property="og:description" content={description} />
         <meta property="og:image" content={letsProfile.imagem.url} />
         <meta property="og:url" content={getUrl('/conheca-a-lets')} />
-        <meta property="og:type" content="website" />
+        <meta property="og:type" content="profile" />
       </Head>
 
-      <JsonLd schema={letsSchema} />
+      <JsonLd schema={profileSchema} />
 
       <div className="md:px-0 py-lg flex flex-col gap-xl flex-1">
         <section className="bg-gradient-to-r from-primary/10 to-accent/10 rounded-xl p-md md:p-xl overflow-hidden relative">
@@ -122,13 +136,15 @@ export const getStaticProps: GetStaticProps<Props> = async () => {
     ]);
 
   if (letsResult.status === 'rejected') {
-    return { notFound: true };
+    return getNotFound(letsResult);
   }
 
   const letsProfile = letsResult.value.letsCozinhaLets;
   const favoriteRecipes =
     letsCozinhaResult.status === 'fulfilled'
-      ? letsCozinhaResult.value.letsCozinha.receitas_favoritas || []
+      ? (letsCozinhaResult.value.letsCozinha.receitas_favoritas || []).map(
+          pickRecipeForCard
+        )
       : [];
 
   const textoCompletoResult = await serialize({
@@ -138,7 +154,12 @@ export const getStaticProps: GetStaticProps<Props> = async () => {
   const asideData =
     asideDataResult.status === 'fulfilled'
       ? asideDataResult.value
-      : { featuredEbook: null, letsProfile: null, categoriesWithCounts: [], siteDescricao: null };
+      : {
+          featuredEbook: null,
+          letsProfile: null,
+          categoriesWithCounts: [],
+          siteDescricao: null,
+        };
 
   return {
     props: {
@@ -150,8 +171,10 @@ export const getStaticProps: GetStaticProps<Props> = async () => {
           : null,
       asideData,
       textoCompletoCompiledSource:
-        'compiledSource' in textoCompletoResult ? textoCompletoResult.compiledSource : '',
+        'compiledSource' in textoCompletoResult
+          ? textoCompletoResult.compiledSource
+          : '',
     },
-    revalidate: 3600,
+    revalidate: getRevalidate([letsCozinhaResult, letsSchemaResult]),
   };
 };

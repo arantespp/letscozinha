@@ -1,48 +1,48 @@
-'use client';
+import Link from 'next/link';
 
-import * as React from 'react';
-import { useRouter } from 'next/router';
-
-type Props = {
-  pagination: {
-    pageCount: number;
-  };
+export type PaginationProps = {
+  /** Página atual, a partir de 1 */
+  page: number;
+  /** Total de páginas; com uma só, nada é exibido */
+  pageCount: number;
+  /** Caminho da lista (ex.: `/receitas`); a primeira página não leva `?page` */
+  basePath: string;
 };
 
-export function Pagination({ pagination }: Props) {
-  const router = useRouter();
+const itemClass = 'inline-flex items-center min-h-[44px] px-sm font-medium';
 
-  const currentPage = Number(router.query.page) || 1;
+/**
+ * Navegação entre as páginas de uma lista. Usa links, e não botões, porque
+ * buscadores só seguem `<a href>`.
+ */
+export function Pagination({ page, pageCount, basePath }: PaginationProps) {
+  if (pageCount <= 1) return null;
 
-  const setPage = (page: number) => {
-    if (page < 1 || page > pagination.pageCount) return;
-
-    const query = { ...router.query, page: page.toString() };
-    router.replace({ pathname: router.pathname, query }, undefined, {
-      scroll: false,
-    });
-  };
-
-  if (pagination.pageCount <= 1) {
-    return null;
-  }
+  const renderLink = (target: number, label: string, rel: 'prev' | 'next') =>
+    target < 1 || target > pageCount ? (
+      <span className={`${itemClass} opacity-50`} aria-disabled="true">
+        {label}
+      </span>
+    ) : (
+      <Link
+        href={target === 1 ? basePath : `${basePath}?page=${target}`}
+        rel={rel}
+        className={itemClass}
+      >
+        {label}
+      </Link>
+    );
 
   return (
-    <div className="flex gap-sm">
-      <button
-        disabled={currentPage === 1}
-        onClick={() => setPage(currentPage - 1)}
-        className="disabled:opacity-50"
-      >
-        Anterior
-      </button>
-      <button
-        disabled={currentPage === pagination.pageCount}
-        onClick={() => setPage(currentPage + 1)}
-        className="disabled:opacity-50"
-      >
-        Próxima
-      </button>
-    </div>
+    <nav
+      aria-label="Paginação"
+      className="flex flex-wrap items-center justify-center gap-sm"
+    >
+      {renderLink(page - 1, 'Anterior', 'prev')}
+      <span className="text-text-light" aria-current="page">
+        Página {page} de {pageCount}
+      </span>
+      {renderLink(page + 1, 'Próxima', 'next')}
+    </nav>
   );
 }

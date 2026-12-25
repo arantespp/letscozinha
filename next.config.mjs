@@ -2,6 +2,19 @@ import bundleAnalyzer from '@next/bundle-analyzer';
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  // O robots.txt bloqueia /api/, então o que é público sai por outra URL. O
+  // Pages Router não aceita rota dinâmica com sufixo (`[slug].md`).
+  rewrites: async () => [
+    { source: '/feed.xml', destination: '/api/feed.xml' },
+    {
+      source: '/:collection(receitas|categorias|ebooks)\\.md',
+      destination: '/api/md/:collection',
+    },
+    {
+      source: '/:collection(receitas|categorias|ebooks)/:slug([^/]+)\\.md',
+      destination: '/api/md/:collection/:slug',
+    },
+  ],
   images: {
     minimumCacheTTL: 31536000, // 1 year
     formats: ['image/avif', 'image/webp'],

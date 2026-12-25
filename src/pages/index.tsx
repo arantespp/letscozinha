@@ -9,10 +9,21 @@ import { RecipesList } from 'src/components/RecipesList';
 import { getLetsCozinha } from 'src/cms/singleTypes';
 import { getMostVisitedPages } from 'src/ga4/getMostVisitedPages';
 import { getRecipes } from 'src/cms/recipes';
-import type { Recipe } from 'src/cms/recipes';
-import { CategoriesList, type CategoryWithCount } from 'src/components/CategoriesList';
+import {
+  pickRecipeForCard,
+  type RecipeForCard,
+} from 'src/methods/publicContent';
+import { getRevalidate } from 'src/methods/pageFailure';
+import {
+  CategoriesList,
+  type CategoryWithCount,
+} from 'src/components/CategoriesList';
 import { EbookCard } from 'src/components/EbookCard';
-import { getAllEbooks, pickEbookForCard, type EbookForCard } from 'src/cms/ebooks';
+import {
+  getAllEbooks,
+  pickEbookForCard,
+  type EbookForCard,
+} from 'src/cms/ebooks';
 import { CookingCTA } from 'src/components/CookingCTA';
 import { LinkButton } from 'src/components/LinkButton';
 import { getPageTitle } from 'src/methods/getPageTitle';
@@ -20,8 +31,8 @@ import { getAsideData, type AsideData } from 'src/methods/getAsideData';
 import type { WebSite } from 'schema-dts';
 
 type Props = {
-  favoriteRecipes: Recipe[];
-  mostVisitedRecipes: Recipe[];
+  favoriteRecipes: RecipeForCard[];
+  mostVisitedRecipes: RecipeForCard[];
   featuredEbooks: EbookForCard[];
   categoriesWithCounts: CategoryWithCount[];
   letsProfileImageUrl: string | null;
@@ -40,20 +51,23 @@ export default function Home({
     '@type': 'WebSite',
     url: BASE_URL,
     name: WEBSITE_NAME,
+    inLanguage: 'pt-BR',
+    publisher: { '@id': `${BASE_URL}/#organization` },
   };
 
-  const formattedPrice =
-    heroEbook?.preco
-      ? new Intl.NumberFormat('pt-BR', {
-          style: 'currency',
-          currency: 'BRL',
-        }).format(heroEbook.preco)
-      : null;
+  const formattedPrice = heroEbook?.preco
+    ? new Intl.NumberFormat('pt-BR', {
+        style: 'currency',
+        currency: 'BRL',
+      }).format(heroEbook.preco)
+    : null;
 
   return (
     <>
       <Head>
-        <title>{getPageTitle('Receitas deliciosas para todas as ocasiões')}</title>
+        <title>
+          {getPageTitle('Receitas deliciosas para todas as ocasiões')}
+        </title>
         <meta
           name="description"
           content="Descubra todos os tipos de receitas. Encontre pratos deliciosos para todas as ocasiões, desde sobremesas até refeições completas."
@@ -63,8 +77,14 @@ export default function Home({
           content="receitas deliciosas, pratos gourmet, dicas de culinária, tutoriais de cozinha"
         />
         <link rel="canonical" href={BASE_URL} />
-        <meta property="og:title" content={getPageTitle('Receitas deliciosas para todas as ocasiões')} />
-        <meta property="og:description" content="Descubra todos os tipos de receitas. Encontre pratos deliciosos para todas as ocasiões, desde sobremesas até refeições completas." />
+        <meta
+          property="og:title"
+          content={getPageTitle('Receitas deliciosas para todas as ocasiões')}
+        />
+        <meta
+          property="og:description"
+          content="Descubra todos os tipos de receitas. Encontre pratos deliciosos para todas as ocasiões, desde sobremesas até refeições completas."
+        />
         <meta property="og:url" content={BASE_URL} />
         <meta property="og:type" content="website" />
         <meta
@@ -91,8 +111,8 @@ export default function Home({
                     <span className="text-primary block">Cozinha em Arte</span>
                   </h1>
                   <p className="text-lg md:text-xl text-text-dark/80 leading-relaxed">
-                    Descubra receitas exclusivas que vão revolucionar sua forma de
-                    cozinhar.
+                    Descubra receitas exclusivas que vão revolucionar sua forma
+                    de cozinhar.
                   </p>
                 </div>
                 <div className="space-y-sm">
@@ -106,7 +126,9 @@ export default function Home({
                   )}
                   {formattedPrice && (
                     <p className="text-text-dark mb-0">
-                      <span className="text-2xl font-bold">{formattedPrice}</span>
+                      <span className="text-2xl font-bold">
+                        {formattedPrice}
+                      </span>
                       <span className="text-sm text-text-light ml-2">
                         PDF Digital
                       </span>
@@ -174,7 +196,9 @@ export default function Home({
         {categoriesWithCounts.length > 0 && (
           <section>
             <div className="flex justify-between items-center mb-md">
-              <h2 className="text-2xl md:text-3xl mb-0">Categorias Populares</h2>
+              <h2 className="text-2xl md:text-3xl mb-0">
+                Categorias Populares
+              </h2>
               <Link
                 href="/categorias"
                 className="text-secondary font-medium hover:underline"
@@ -254,7 +278,9 @@ export const getStaticProps: GetStaticProps<Props> = async () => {
 
   const favoriteRecipes =
     letsCozinhaResult.status === 'fulfilled'
-      ? letsCozinhaResult.value.letsCozinha.receitas_favoritas || []
+      ? (letsCozinhaResult.value.letsCozinha.receitas_favoritas || []).map(
+          pickRecipeForCard
+        )
       : [];
 
   const allEbooks =
@@ -276,20 +302,29 @@ export const getStaticProps: GetStaticProps<Props> = async () => {
     .filter(Boolean)
     .slice(0, 6) as string[];
 
-  let mostVisitedRecipes: Recipe[] = [];
+  let mostVisitedRecipes: RecipeForCard[] = [];
   if (mostVisitedSlug.length > 0) {
     const result = await getRecipes({ slugs: mostVisitedSlug }).catch(() => ({
       data: [],
     }));
-    mostVisitedRecipes = result.data.sort((a, b) =>
-      mostVisitedSlug.indexOf(a.slug) > mostVisitedSlug.indexOf(b.slug) ? 1 : -1
-    );
+    mostVisitedRecipes = result.data
+      .map(pickRecipeForCard)
+      .sort((a, b) =>
+        mostVisitedSlug.indexOf(a.slug) > mostVisitedSlug.indexOf(b.slug)
+          ? 1
+          : -1
+      );
   }
 
   const asideData =
     asideDataResult.status === 'fulfilled'
       ? asideDataResult.value
-      : { featuredEbook: null, letsProfile: null, categoriesWithCounts: [], siteDescricao: null };
+      : {
+          featuredEbook: null,
+          letsProfile: null,
+          categoriesWithCounts: [],
+          siteDescricao: null,
+        };
 
   return {
     props: {
@@ -300,6 +335,6 @@ export const getStaticProps: GetStaticProps<Props> = async () => {
       letsProfileImageUrl: asideData.letsProfile?.imagem?.url ?? null,
       asideData,
     },
-    revalidate: 3600,
+    revalidate: getRevalidate([letsCozinhaResult, allEbooksResult]),
   };
 };

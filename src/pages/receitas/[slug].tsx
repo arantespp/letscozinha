@@ -7,7 +7,6 @@ import { CategoryTag } from 'src/components/CategoryTag';
 import { JsonLd } from 'src/components/JsonLd';
 import { Markdown } from 'src/components/Markdown';
 import {
-  type Recipe,
   getRecommendedEbook,
   getRecipe,
   getAllRecipes,
@@ -15,7 +14,9 @@ import {
   searchSimilarRecipes,
 } from 'src/cms/recipes';
 import { USE_NATURALI } from 'src/cms/naturali';
-import type { Ebook } from 'src/cms/ebooks';
+import { pickEbookForCard, type EbookForCard } from 'src/cms/ebooks';
+import { MarkdownAlternate } from 'src/components/MarkdownAlternate';
+import { RecipeByline } from 'src/components/RecipeByline';
 import { RecipeImages } from 'src/components/RecipeImages';
 import { RecipeInstagramLinks } from 'src/components/RecipeInstagramLinks';
 import { RecipeShare } from 'src/components/RecipeShare';
@@ -23,20 +24,33 @@ import { RecipesList } from 'src/components/RecipesList';
 import { EmailSubscription } from 'src/components/EmailSubscription';
 import { getLetsCozinhaLets } from 'src/cms/singleTypes';
 import { getRecipeSchema } from 'src/methods/getRecipeSchema';
+import { getMetaDescription } from 'src/methods/getMetaDescription';
 import { getUrl } from 'src/methods/getUrl';
+import { getNotFound } from 'src/methods/pageFailure';
+import {
+  getVisibleRecipe,
+  isExclusiveRecipe as checkExclusiveRecipe,
+  pickPublicRecipe,
+  pickRecipeForCard,
+  type PublicRecipe,
+  type RecipeForCard,
+} from 'src/methods/publicContent';
 import { WEBSITE_NAME } from 'src/constants';
 import { EbookCard } from 'src/components/EbookCard';
 import { ExclusiveRecipePreview } from 'src/components/ExclusiveRecipePreview';
 import { getAsideData, type AsideData } from 'src/methods/getAsideData';
 
 type Props = {
-  recipe: Recipe;
-  recipeSchema: ReturnType<typeof getRecipeSchema> extends Promise<infer T>
-    ? T
-    : never;
+  recipe: PublicRecipe;
+  recipeSchema: Awaited<ReturnType<typeof getRecipeSchema>> | null;
+  summary: {
+    ingredientsCount: number;
+    stepsCount: number;
+    recipeYield?: string;
+  } | null;
   letsNome: string;
-  similarRecipes: Recipe[];
-  recommendedEbook: Ebook | null;
+  similarRecipes: RecipeForCard[];
+  recommendedEbook: EbookForCard | null;
   exclusiveInstructions: string[];
   asideData: AsideData;
   receitaCompiledSource: string;
@@ -45,17 +59,22 @@ type Props = {
 export default function RecipePage({
   recipe,
   recipeSchema,
+  summary,
+  letsNome,
   similarRecipes,
   recommendedEbook,
   exclusiveInstructions,
   receitaCompiledSource,
 }: Props) {
-  const isExclusiveRecipe = !!recipe.mostrar_ebook;
+  const isExclusiveRecipe = checkExclusiveRecipe(recipe);
 
   const images =
-    recipe.imagens?.map((img) => ({
+    recipe.imagens?.map((img, index) => ({
       ...img,
-      alt: img.alt || `Imagem de ${recipe.nome}`,
+      alt:
+        img.alternativeText ||
+        img.alt ||
+        (index === 0 ? recipe.nome : `${recipe.nome}, foto ${index + 1}`),
     })) || [];
 
   const breadcrumb = [
@@ -66,18 +85,16 @@ export default function RecipePage({
 
   const url = getUrl(`/receitas/${recipe.slug}`);
   const pageTitle = `Receita de ${recipe.nome} | ${WEBSITE_NAME}`;
-  const rawDesc = recipe.meta_descricao ?? '';
-  const description =
-    rawDesc.length > 125 ? rawDesc.slice(0, 122) + '...' : rawDesc;
+  const description = getMetaDescription(
+    recipe.meta_descricao || recipe.descricao
+  );
 
   return (
     <>
       <Head>
         <title>{pageTitle}</title>
         <meta name="description" content={description} />
-        {recipe.keywords && (
-          <meta name="keywords" content={recipe.keywords} />
-        )}
+        {recipe.keywords && <meta name="keywords" content={recipe.keywords} />}
         <link rel="canonical" href={url} />
         <meta property="og:title" content={pageTitle} />
         <meta property="og:description" content={description} />
@@ -87,6 +104,7 @@ export default function RecipePage({
           <meta property="og:image" content={recipe.imagens[0].url} />
         )}
       </Head>
+      <MarkdownAlternate path={`/receitas/${recipe.slug}`} />
 
       <JsonLd schema={recipeSchema} />
 
@@ -97,6 +115,14 @@ export default function RecipePage({
       >
         <Content.Section variant="meta">
           <div className="space-y-sm">
+            <RecipeByline
+              author={letsNome}
+              publishedAt={recipe.createdAt}
+              updatedAt={recipe.updatedAt}
+              ingredientsCount={summary?.ingredientsCount ?? 0}
+              stepsCount={summary?.stepsCount ?? 0}
+              recipeYield={summary?.recipeYield}
+            />
             {recipe.categorias && recipe.categorias.length > 0 && (
               <div className="flex flex-wrap gap-xs">
                 {recipe.categorias.map((categoria) => (
@@ -201,11 +227,18 @@ export const getStaticPaths: GetStaticPaths = async () => {
 export const getStaticProps: GetStaticProps<Props> = async ({ params }) => {
   const slug = params?.slug as string;
 
-  const recipe = await getRecipe({ slug }).catch(() => null);
+  const [recipeResult] = await Promise.allSettled([getRecipe({ slug })]);
+
+  const recipe =
+    recipeResult.status === 'fulfilled' ? recipeResult.value : null;
 
   if (!recipe) {
-    return { notFound: true };
+    return getNotFound(recipeResult);
   }
+
+  const isExclusive = checkExclusiveRecipe(recipe);
+  const { ingredients, sections, ...visible } = await getVisibleRecipe(recipe);
+  const steps = sections.flatMap((section) => section.steps);
 
   const [
     letsResult,
@@ -217,50 +250,53 @@ export const getStaticProps: GetStaticProps<Props> = async ({ params }) => {
   ] = await Promise.allSettled([
     getLetsCozinhaLets(),
     getRecipeSchema(recipe),
-    searchSimilarRecipes({ recipe }),
-    getRecommendedEbook(recipe),
+    isExclusive ? [] : searchSimilarRecipes({ recipe }),
+    isExclusive ? null : getRecommendedEbook(recipe),
     getAsideData(),
-    serialize({ source: recipe.receita ?? '' }),
+    serialize({ source: isExclusive ? '' : (recipe.receita ?? '') }),
   ]);
 
-  // O schema é construído em código e pode conter campos `undefined`
-  // (description, keywords, recipeCategory...). No App Router ele só era
-  // serializado via JSON.stringify no <script>; aqui ele vira prop e o
-  // Next.js rejeita `undefined`. O round-trip por JSON remove esses campos.
+  // O Next.js rejeita `undefined` em props; o round-trip por JSON o remove
   const recipeSchema =
     recipeSchemaResult.status === 'fulfilled' && recipeSchemaResult.value
       ? JSON.parse(JSON.stringify(recipeSchemaResult.value))
       : null;
 
-  let exclusiveInstructions: string[] = [];
-  if (recipe.mostrar_ebook && Array.isArray(recipeSchema?.recipeInstructions)) {
-    exclusiveInstructions = recipeSchema.recipeInstructions
-      .map((i: { text: string }) => i.text)
-      .slice(0, 2);
-  }
-
   const asideData =
     asideDataResult.status === 'fulfilled'
       ? asideDataResult.value
-      : { featuredEbook: null, letsProfile: null, categoriesWithCounts: [], siteDescricao: null };
+      : {
+          featuredEbook: null,
+          letsProfile: null,
+          categoriesWithCounts: [],
+          siteDescricao: null,
+        };
 
   return {
     props: {
-      recipe,
+      recipe: pickPublicRecipe(recipe),
       recipeSchema,
+      summary: isExclusive
+        ? null
+        : {
+            ingredientsCount: ingredients.length,
+            stepsCount: steps.length,
+            ...visible,
+          },
       letsNome:
         letsResult.status === 'fulfilled'
           ? letsResult.value.letsCozinhaLets.nome
           : '',
       similarRecipes:
         similarRecipesResult.status === 'fulfilled'
-          ? similarRecipesResult.value
+          ? similarRecipesResult.value.map(pickRecipeForCard)
           : [],
       recommendedEbook:
-        recommendedEbookResult.status === 'fulfilled'
-          ? recommendedEbookResult.value
+        recommendedEbookResult.status === 'fulfilled' &&
+        recommendedEbookResult.value
+          ? pickEbookForCard(recommendedEbookResult.value)
           : null,
-      exclusiveInstructions,
+      exclusiveInstructions: isExclusive ? steps : [],
       asideData,
       receitaCompiledSource:
         receitaSerializeResult.status === 'fulfilled' &&

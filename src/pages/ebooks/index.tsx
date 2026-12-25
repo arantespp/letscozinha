@@ -2,18 +2,23 @@ import Head from 'next/head';
 import type { GetStaticProps } from 'next';
 import { Content } from 'src/components/Content';
 import { EbookCard } from 'src/components/EbookCard';
-import { getAllEbooks, type Ebook } from 'src/cms/ebooks';
+import { MarkdownAlternate } from 'src/components/MarkdownAlternate';
+import {
+  getAllEbooks,
+  pickEbookForCard,
+  type EbookForCard,
+} from 'src/cms/ebooks';
 import { getPageTitle } from 'src/methods/getPageTitle';
+import { getRevalidate } from 'src/methods/pageFailure';
 import { getUrl } from 'src/methods/getUrl';
-import { getWebsiteName } from 'src/methods/getWebsiteName';
 import { getAsideData, type AsideData } from 'src/methods/getAsideData';
 
-const title = getPageTitle('E-books');
+const title = getPageTitle('E-books de Receitas em PDF');
 const description =
   'Transforme sua cozinha com nossos e-books exclusivos. Receitas especiais, técnicas profissionais e dicas culinárias para elevar suas habilidades na cozinha.';
 
 type Props = {
-  ebooks: Ebook[];
+  ebooks: EbookForCard[];
   asideData: AsideData;
 };
 
@@ -32,19 +37,19 @@ export default function EbooksPage({ ebooks }: Props) {
         <meta property="og:description" content={description} />
         <meta property="og:url" content={getUrl('/ebooks')} />
         <meta property="og:type" content="website" />
-        <meta property="og:site_name" content={getWebsiteName()} />
         <meta
           property="og:image"
           content="https://www.letscozinha.com.br/opengraph-image.jpg"
         />
       </Head>
+      <MarkdownAlternate path="/ebooks" />
 
       <Content
         title="E-books Lets Cozinha"
         description="Transforme sua cozinha com nossos e-books exclusivos."
         breadcrumb={[
           { name: 'Home', href: '/' },
-          { name: 'E-books', href: '/ebooks', current: true },
+          { name: 'E-books', href: '/ebooks' },
         ]}
       >
         <Content.Section variant="list">
@@ -83,15 +88,22 @@ export const getStaticProps: GetStaticProps<Props> = async () => {
   ]);
 
   const ebooks =
-    ebooksResult.status === 'fulfilled' ? ebooksResult.value.allEbooks : [];
+    ebooksResult.status === 'fulfilled'
+      ? ebooksResult.value.allEbooks.map(pickEbookForCard)
+      : [];
 
   const asideData =
     asideDataResult.status === 'fulfilled'
       ? asideDataResult.value
-      : { featuredEbook: null, letsProfile: null, categoriesWithCounts: [], siteDescricao: null };
+      : {
+          featuredEbook: null,
+          letsProfile: null,
+          categoriesWithCounts: [],
+          siteDescricao: null,
+        };
 
   return {
     props: { ebooks, asideData },
-    revalidate: 3600,
+    revalidate: getRevalidate([ebooksResult]),
   };
 };

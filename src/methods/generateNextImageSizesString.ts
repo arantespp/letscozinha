@@ -61,7 +61,7 @@ export const generateNextImageSizesString = (
  * @returns Objeto com largura e altura otimizadas
  */
 export const generateOptimizedImageSizes = (
-  image: ImageAttributes | undefined,
+  image: Pick<ImageAttributes, 'width' | 'height'> | undefined,
   defaultWidth = 400,
   defaultHeight = 400
 ): { width: number; height: number } => {
@@ -96,7 +96,7 @@ export const generateOptimizedImageSizes = (
  * @returns Objeto com todos os props necessários para otimizar a imagem
  */
 export const getOptimizedImageProps = (
-  image: ImageAttributes | undefined,
+  image: Pick<ImageAttributes, 'width' | 'height'> | undefined,
   options: {
     defaultWidth?: number;
     defaultHeight?: number;

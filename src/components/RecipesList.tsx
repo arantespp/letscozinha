@@ -1,17 +1,15 @@
 import { ItemList } from 'schema-dts';
 import { JsonLd } from './JsonLd';
-import { Pagination } from './Pagination';
+import { Pagination, type PaginationProps } from './Pagination';
 import { getRecipeUrl } from 'src/methods/getRecipeUrl';
 import RecipeCard from './RecipeCard';
-import type { Recipe } from 'src/cms/recipes';
+import type { RecipeForCard } from 'src/methods/publicContent';
 
 type RecipesListProps = {
   addCarouselSchema?: boolean;
   firstRecipePriority?: boolean;
-  recipes: Recipe[];
-  pagination?: {
-    pageCount: number;
-  };
+  recipes: RecipeForCard[];
+  pagination?: PaginationProps;
   /** Variant of the recipe cards */
   variant?: 'default' | 'compact';
 };
@@ -37,7 +35,7 @@ export function RecipesList(props: RecipesListProps) {
     <section className="">
       {props.addCarouselSchema && <JsonLd schema={recipesCarouselSchema} />}
       <div className={gridClasses}>
-        {props.recipes.map((recipe: Recipe, index) => {
+        {props.recipes.map((recipe, index) => {
           const priority = index === 0 && props.firstRecipePriority;
           return (
             <RecipeCard
@@ -51,7 +49,7 @@ export function RecipesList(props: RecipesListProps) {
       </div>
       {props.pagination && (
         <div className="mt-lg">
-          <Pagination pagination={props.pagination} />
+          <Pagination {...props.pagination} />
         </div>
       )}
     </section>

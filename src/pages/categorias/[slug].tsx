@@ -3,24 +3,35 @@ import Image from 'next/image';
 import type { GetStaticPaths, GetStaticProps } from 'next';
 import { Breadcrumbs } from 'src/components/Breadcrumbs';
 import { RecipesList } from 'src/components/RecipesList';
-import { getCategory, getAllCategories, type Category } from 'src/cms/categories';
+import {
+  getCategory,
+  getAllCategories,
+  type Category,
+} from 'src/cms/categories';
 import { getPageTitle } from 'src/methods/getPageTitle';
-import { getRecipes } from 'src/cms/recipes';
-import type { Recipe } from 'src/cms/recipes';
-import type { CMSMeta } from 'src/cms/types';
+import { MarkdownAlternate } from 'src/components/MarkdownAlternate';
+import { getCategoryRecipes } from 'src/methods/getCategoryRecipes';
+import { getCategoryTitle } from 'src/methods/getCategoryTitle';
+import { getNotFound, getRevalidate } from 'src/methods/pageFailure';
+import type { RecipeForCard } from 'src/methods/publicContent';
 import { getUrl } from 'src/methods/getUrl';
 import { getAsideData, type AsideData } from 'src/methods/getAsideData';
 
 type Props = {
   category: Category;
-  recipes: Recipe[];
-  pagination?: CMSMeta['pagination'] | null;
+  recipes: RecipeForCard[];
   asideData: AsideData;
 };
 
-export default function CategoryPage({ category, recipes, pagination }: Props) {
-  const title = getPageTitle(category.nome);
-  const description = `${category.nome} para todas as ocasiões. Receitas saborosas que você pode preparar em casa.`;
+export default function CategoryPage({ category, recipes }: Props) {
+  const heading = getCategoryTitle({
+    nome: category.nome,
+    count: recipes.length,
+  });
+  const title = getPageTitle(heading);
+  const description =
+    category.meta_descricao ||
+    `${heading} com ingredientes e modo de preparo no Lets Cozinha.`;
 
   return (
     <>
@@ -30,12 +41,21 @@ export default function CategoryPage({ category, recipes, pagination }: Props) {
         <link rel="canonical" href={getUrl(`/categorias/${category.slug}`)} />
         <meta property="og:title" content={title} />
         <meta property="og:description" content={description} />
-        <meta property="og:url" content={getUrl(`/categorias/${category.slug}`)} />
+        <meta
+          property="og:url"
+          content={getUrl(`/categorias/${category.slug}`)}
+        />
         <meta property="og:type" content="website" />
-        {category.imagens?.[0]?.url && (
-          <meta property="og:image" content={category.imagens[0].url} />
-        )}
+        <meta
+          property="og:image"
+          content={
+            category.imagens?.[0]?.url ||
+            recipes[0]?.imagens?.[0]?.url ||
+            getUrl('/opengraph-image.jpg')
+          }
+        />
       </Head>
+      <MarkdownAlternate path={`/categorias/${category.slug}`} />
 
       <div className="flex flex-col">
         <Breadcrumbs
@@ -45,7 +65,6 @@ export default function CategoryPage({ category, recipes, pagination }: Props) {
             {
               name: category.nome,
               href: `/categorias/${category.slug}`,
-              current: true,
             },
           ]}
         />
@@ -71,21 +90,19 @@ export default function CategoryPage({ category, recipes, pagination }: Props) {
                 <h1 className="text-3xl md:text-4xl font-heading mb-sm">
                   {category.nome}
                 </h1>
+                {category.meta_descricao && (
+                  <p className="mb-0 text-text-light leading-relaxed">
+                    {category.meta_descricao}
+                  </p>
+                )}
               </div>
             </div>
           </div>
         </div>
 
         <section>
-          <h2 className="text-2xl md:text-3xl font-heading mb-md">
-            Receitas de {category.nome}
-          </h2>
-          <RecipesList
-            addCarouselSchema
-            recipes={recipes}
-            pagination={pagination ?? undefined}
-            variant="compact"
-          />
+          <h2 className="text-2xl md:text-3xl font-heading mb-md">{heading}</h2>
+          <RecipesList addCarouselSchema recipes={recipes} variant="compact" />
         </section>
       </div>
     </>
@@ -116,26 +133,29 @@ export const getStaticProps: GetStaticProps<Props> = async ({ params }) => {
     categoryResult.status === 'fulfilled' ? categoryResult.value : null;
 
   if (!category) {
-    return { notFound: true };
+    return getNotFound(categoryResult);
   }
 
-  const { data, meta } = await getRecipes({
-    categoryDocumentId: category.documentId,
-    pagination: { page: 1 },
-  }).catch(() => ({ data: [], meta: undefined }));
+  const [recipesResult] = await Promise.allSettled([
+    getCategoryRecipes(category.documentId),
+  ]);
 
   const asideData =
     asideDataResult.status === 'fulfilled'
       ? asideDataResult.value
-      : { featuredEbook: null, letsProfile: null, categoriesWithCounts: [], siteDescricao: null };
+      : {
+          featuredEbook: null,
+          letsProfile: null,
+          categoriesWithCounts: [],
+          siteDescricao: null,
+        };
 
   return {
     props: {
       category,
-      recipes: data,
-      pagination: meta?.pagination ?? null,
+      recipes: recipesResult.status === 'fulfilled' ? recipesResult.value : [],
       asideData,
     },
-    revalidate: 3600,
+    revalidate: getRevalidate([recipesResult]),
   };
 };
