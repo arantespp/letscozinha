@@ -1,5 +1,4 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
-import { LISTING_TTL_MS, getPathsToRevalidate } from 'src/cms/naturali';
 
 const LETS_COZINHA_API_KEY = process.env.LETS_COZINHA_API_KEY;
 
@@ -15,18 +14,10 @@ export default async function handler(
     return res.status(401).send('Unauthorized');
   }
 
-  const { data, tags, ...body } = req.body as {
+  const { paths, tags } = req.body as {
     paths?: string[];
     tags?: string[];
-    /** Documento de um evento `documents.*` do naturali */
-    data?: Parameters<typeof getPathsToRevalidate>[0];
   };
-
-  if (data) {
-    await new Promise((resolve) => setTimeout(resolve, LISTING_TTL_MS));
-  }
-
-  const paths = data ? getPathsToRevalidate(data) : body.paths;
 
   if (!paths && !tags) {
     return res.status(400).json({

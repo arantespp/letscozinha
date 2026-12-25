@@ -69,7 +69,7 @@ pnpm dev        # http://localhost:3000
 src/
 ├── pages/                # Pages Router
 │   ├── _app.tsx          # Layout: header, aside e footer
-│   ├── api/              # Rotas internas (subscribe, revalidate, feed, og)
+│   ├── api/              # Rotas internas (subscribe, revalidate, content-changed, feed, og)
 │   ├── receitas/         # Lista e página de receita
 │   ├── categorias/       # Lista e página de categoria
 │   └── ebooks/           # Catálogo e página de vendas
@@ -93,6 +93,7 @@ com `external_id` igual a `email:<endereço>`. Apagar o _actor_ retira o acesso.
 - **Nada é apagado**: `despublicar-receita` devolve a receita a rascunho, e o naturali guarda as versões anteriores
 - **Fotos**: `preparar-envio-de-fotos` cria um link de `/enviar-fotos`, onde a pessoa escolhe as fotos; o navegador as reduz e envia direto ao naturali. O site as serve em `/fotos/<id>.jpg`
 - **Acesso**: a função só grava em `/receitas` e `/fotos`
+- **Atualização do site**: o gatilho `atualizar-site` avisa `/api/content-changed` a cada mudança de conteúdo, e o site regenera as páginas afetadas. O naturali assina a chamada, e o site só exige `NATURALI_PROJECT_ID` para conferi-la
 
 `cms-admin/index.ts` tem as regras e `cms-admin/template.yaml` declara a função,
 as ferramentas, as permissões e o servidor. Para publicar uma mudança:

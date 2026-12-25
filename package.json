@@ -23,6 +23,7 @@
     "@fortawesome/free-solid-svg-icons": "^7.3.1",
     "@fortawesome/react-fontawesome": "^3.5.0",
     "@google-analytics/data": "^7.4.1",
+    "jose": "^6.3.1",
     "meilisearch": "^0.64.2",
     "next": "16.5.3",
     "next-mdx-remote-client": "^3.0.0",
