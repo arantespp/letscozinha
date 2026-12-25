@@ -1,4 +1,5 @@
 import { API_MAX_LIMIT, CMS_URL, cmsFetch } from './config';
+import * as naturali from './naturali';
 import qs from 'qs';
 import type { CMSDataArrayResponse, CMSImages, CMSData } from './types';
 
@@ -36,6 +37,8 @@ export const getCategories = async ({
 };
 
 export const getAllCategories = async () => {
+  if (naturali.USE_NATURALI) return naturali.getAllCategories();
+
   const allCategories = [];
   let page = 1;
 

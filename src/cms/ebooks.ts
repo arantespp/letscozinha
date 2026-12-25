@@ -1,5 +1,6 @@
 import { API_MAX_LIMIT, CMS_URL, cmsFetch } from './config';
 
+import * as naturali from './naturali';
 import qs from 'qs';
 import type { CMSDataArrayResponse, CMSImage, CMSData } from './types';
 
@@ -35,7 +36,15 @@ export type Ebook = CMSData<EbookAttributes>;
 /** Minimal ebook data needed to render an EbookCard in any variant. */
 export type EbookForCard = Pick<
   Ebook,
-  'id' | 'documentId' | 'slug' | 'titulo' | 'subtitulo' | 'meta_descricao' | 'descricao' | 'preco' | 'imagem'
+  | 'id'
+  | 'documentId'
+  | 'slug'
+  | 'titulo'
+  | 'subtitulo'
+  | 'meta_descricao'
+  | 'descricao'
+  | 'preco'
+  | 'imagem'
 >;
 
 export function pickEbookForCard(ebook: Ebook): EbookForCard {
@@ -71,6 +80,8 @@ export const ebookQueryFilters = {
 };
 
 const getAllEbooksWithoutCache = async () => {
+  if (naturali.USE_NATURALI) return naturali.getAllEbooks();
+
   let allEbooks: Ebook[] = [];
   let page = 1;
   let pageCount = 1;

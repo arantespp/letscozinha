@@ -10,7 +10,7 @@ import {
   type Recipe,
   getRecommendedEbook,
   getRecipe,
-  getAllRecipes,
+  getAllSimplifiedRecipes,
   searchSimilarRecipes,
 } from 'src/cms/recipes';
 import type { Ebook } from 'src/cms/ebooks';
@@ -182,9 +182,9 @@ export default function RecipePage({
 
 export const getStaticPaths: GetStaticPaths = async () => {
   try {
-    const { allRecipes } = await getAllRecipes();
+    const { allSimplifiedRecipes } = await getAllSimplifiedRecipes();
     return {
-      paths: allRecipes.map((recipe) => ({ params: { slug: recipe.slug } })),
+      paths: allSimplifiedRecipes.map((recipe) => ({ params: { slug: recipe.slug } })),
       fallback: 'blocking',
     };
   } catch {

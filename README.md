@@ -44,6 +44,9 @@ pnpm dev        # http://localhost:3000
 | --------------------- | ---------------------------------------------------- |
 | `CMS_URL`             | URL do CMS (Strapi)                                  |
 | `CMS_TOKEN`           | Token de API do CMS                                  |
+| `CMS_PROVIDER`        | `naturali` lê o conteúdo do naturali; vazio, do Strapi |
+| `NATURALI_PROJECT_ID` | Projeto do naturali com o conteúdo                   |
+| `NATURALI_API_KEY`    | Chave de API desse projeto                           |
 | `MEILISEARCH_HOST`    | Host do Meilisearch (busca de receitas e e-books)    |
 | `MEILISEARCH_API_KEY` | Chave de API do Meilisearch                          |
 | `LETS_COZINHA_API_KEY`| Chave para rotas internas de API (ex.: revalidação)  |
@@ -55,6 +58,7 @@ pnpm dev        # http://localhost:3000
 - **Next.js (App Router)** com **React** e **TypeScript**
 - **Tailwind CSS** com tema centralizado (design tokens em `globals.css`)
 - **Strapi** (headless CMS) - receitas, categorias, e-books e single types (`src/cms/`)
+- **naturali** - fonte de conteúdo alternativa ao Strapi, ativada por `CMS_PROVIDER=naturali` (`src/cms/naturali.ts`): cada conteúdo é um documento em `/receitas`, `/categorias`, `/ebooks` ou `/paginas`, com o corpo em Markdown e os campos em `metadata`; a busca e as recomendações também saem dele
 - **Meilisearch** - busca de receitas e e-books com busca semântica (embedders OpenAI)
 - **Listmonk** - newsletter, via rota interna `/api/subscribe`
 - **Parallel Routes** - slots `@hero` e `@aside` para composição de layout por rota
