@@ -9,6 +9,7 @@ const esmModules = [
   'decode-named-character-reference',
   'devlop',
   'is-plain-obj',
+  'jose',
   'mdast-util-from-markdown',
   'mdast-util-to-string',
   'micromark',

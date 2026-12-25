@@ -21,13 +21,19 @@ describe('rankTextMatch', () => {
 });
 
 describe('getPathsToRevalidate', () => {
-  test('receita revalida a home, a página e as categorias', () => {
+  test('receita revalida a página dela e as que a listam', () => {
     expect(
       getPathsToRevalidate({
         path: '/receitas/bolo.md',
         metadata: { categorias: ['doces'] },
       })
-    ).toEqual(['/', '/receitas/bolo', '/categorias/doces']);
+    ).toEqual([
+      '/',
+      '/categorias',
+      '/receitas/todas-as-receitas',
+      '/receitas/bolo',
+      '/categorias/doces',
+    ]);
   });
 
   test('caminho desconhecido não revalida nada', () => {

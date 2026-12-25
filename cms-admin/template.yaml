@@ -1,4 +1,4 @@
-# MCP de admin: cadastro de receitas no naturali. Publicação: README.md.
+# MCP de admin: cadastro de receitas no naturali e aviso ao site. Publicação: README.md.
 # Entra, com um código por e-mail, quem está cadastrado como actor do projeto.
 # Listar exige acesso de leitura à coleção inteira; a escrita fica restrita às
 # pastas de receitas e de fotos.
@@ -455,6 +455,44 @@ resources:
         type: oauth
         mode: actors
         sign_up: existing
+  AvisarSite:
+    type: tool
+    properties:
+      name: avisar-site
+      type: http
+      description: Pede ao site que regenere as páginas de um conteúdo que mudou.
+      execute:
+        url: https://www.letscozinha.com.br/api/content-changed
+        auth:
+          type: tool_assertion
+  AcessoDoGatilho:
+    type: policy
+    properties:
+      name: atualizar-site
+      document:
+        statement:
+          - effect: Allow
+            action:
+              - documents:GetDocument
+            resource:
+              - sub: srn:project/${ProjectId}/document
+          - effect: Allow
+            action:
+              - tools:CallTool
+            resource:
+              - srn: AvisarSite
+  AtualizarSite:
+    type: trigger
+    properties:
+      name: atualizar-site
+      type: event
+      events:
+        - documents.*
+      target_type: tool
+      target_id:
+        ref: AvisarSite
+      policy_ids:
+        - ref: AcessoDoGatilho
 outputs:
   McpUrl:
     ref_attr: Servidor.url

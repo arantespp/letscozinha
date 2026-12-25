@@ -13,7 +13,7 @@ export const USE_NATURALI = process.env.CMS_PROVIDER === 'naturali';
 
 /**
  * Validade da listagem em memória. Cada instância do site tem a sua, então
- * `/api/revalidate` espera esse tempo antes de regenerar as páginas: até lá,
+ * `/api/content-changed` espera esse tempo antes de regenerar as páginas: até lá,
  * alguma delas pode ainda ter a versão anterior do conteúdo.
  */
 export const LISTING_TTL_MS =
@@ -521,6 +521,8 @@ export const getPathsToRevalidate = (document: {
   if (dir === 'receitas') {
     return [
       '/',
+      '/categorias',
+      '/receitas/todas-as-receitas',
       `/receitas/${file}`,
       ...(document.metadata?.categorias ?? []).map(
         (slug) => `/categorias/${slug}`
