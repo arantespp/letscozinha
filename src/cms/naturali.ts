@@ -2,6 +2,7 @@ import type { Category } from './categories';
 import type { Ebook } from './ebooks';
 import type { Recipe, SimplifiedRecipe } from './recipes';
 import type { CMSImage, CMSMeta } from './types';
+import { PHOTOS_DIR, getDocumentBody } from './naturaliDocument';
 
 /**
  * Provedor de conteúdo no naturali. Cada conteúdo é um documento: corpo em
@@ -9,12 +10,6 @@ import type { CMSImage, CMSMeta } from './types';
  * Strapi, para que páginas e componentes não saibam de onde o dado vem.
  */
 export const USE_NATURALI = process.env.CMS_PROVIDER === 'naturali';
-
-/**
- * O que vem antes deste marcador (nome, descrição, categorias) existe para a
- * busca semântica; o que vem depois é o corpo exibido na página.
- */
-const BODY_MARKER = '<!-- corpo -->';
 
 /**
  * Validade da listagem em memória. Cada instância do site tem a sua, então
@@ -38,6 +33,8 @@ type Metadata = {
   imagens?: CMSImage[];
   instagram_posts?: string[];
   mostrar_ebook?: string;
+  /** Receita que o admin ainda não publicou */
+  rascunho?: boolean;
   subtitulo?: string;
   versao?: number;
   preco?: number;
@@ -59,8 +56,11 @@ type Doc = {
   metadata: Metadata;
 };
 
+const getApiUrl = (path: string) =>
+  `https://api.naturali.ai/v1/projects/${process.env.NATURALI_PROJECT_ID}${path}`;
+
 const request = async <T>(path: string, body?: unknown): Promise<T> => {
-  const url = `https://api.naturali.ai/v1/projects/${process.env.NATURALI_PROJECT_ID}${path}`;
+  const url = getApiUrl(path);
 
   for (let attempt = 1; ; attempt++) {
     const response = await fetch(url, {
@@ -131,7 +131,7 @@ const getBody = (doc: Doc): Promise<string> => {
   if (cached?.version === doc.version) return cached.body;
 
   const body = request<{ content: string | null }>(`/documents/${doc.id}`).then(
-    ({ content }) => (content ?? '').split(BODY_MARKER).pop()!.trim()
+    ({ content }) => getDocumentBody(content)
   );
   body.catch(() => bodies.delete(doc.id));
   bodies.set(doc.id, { version: doc.version, body });
@@ -211,7 +211,8 @@ const toRecipe = (doc: Doc, docs: Doc[], receita = ''): Recipe => {
   };
 };
 
-const recipeDocs = (docs: Doc[]) => inDir(docs, '/receitas');
+const recipeDocs = (docs: Doc[]) =>
+  inDir(docs, '/receitas').filter((doc) => !doc.metadata.rascunho);
 
 const paginate = <T>(items: T[], page: number, pageSize: number) => ({
   data: items.slice((page - 1) * pageSize, page * pageSize),
@@ -531,4 +532,42 @@ export const getPathsToRevalidate = (document: {
   if (dir !== 'paginas') return [];
   if (file === 'home') return ['/'];
   return file === 'lets' ? ['/', '/conheca-a-lets'] : [`/${file}`];
+};
+
+/**
+ * Foto enviada pelo admin; null quando o arquivo não existe ou não é uma foto
+ * pública. O projeto guarda outros arquivos, que não podem sair por aqui.
+ */
+export const getPhoto = async (fileId: string): Promise<Buffer | null> => {
+  if (!/^file_[A-Za-z0-9]+$/.test(fileId)) return null;
+
+  const headers = { Authorization: `Bearer ${process.env.NATURALI_API_KEY}` };
+  const get = (path: string) =>
+    fetch(getApiUrl(path), {
+      headers,
+      cache: 'no-store',
+      signal: AbortSignal.timeout(15_000),
+    });
+
+  const record = await get(`/files/${fileId}`);
+  if (record.status === 404) return null;
+  if (!record.ok) throw new Error(`naturali request failed: ${record.status}`);
+
+  const file = (await record.json()) as {
+    path: string | null;
+    content_type: string | null;
+  };
+  if (
+    !file.path?.startsWith(`${PHOTOS_DIR}/`) ||
+    file.content_type !== 'image/jpeg'
+  ) {
+    return null;
+  }
+
+  const content = await get(`/files/${fileId}/download`);
+  if (!content.ok) {
+    throw new Error(`naturali request failed: ${content.status}`);
+  }
+
+  return Buffer.from(await content.arrayBuffer());
 };
