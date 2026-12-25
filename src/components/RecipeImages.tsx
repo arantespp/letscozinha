@@ -9,41 +9,38 @@ import { CMSImages } from 'src/cms/types';
 const mainImageSizes = [
   { maxWidth: '640px', size: '95vw' }, // Mobile
   { maxWidth: '768px', size: '90vw' }, // Tablet pequeno
-  { maxWidth: '1024px', size: '60vw' }, // Tablet grande
-  { size: '672px' }, // Desktop (tamanho fixo)
+  { maxWidth: '1280px', size: '65vw' }, // Tablet grande e desktop pequeno
+  { size: '824px' }, // Desktop (largura da coluna de conteúdo)
 ];
 
 export function RecipeImages({ images }: { images: CMSImages }) {
   const [activeImage, setActiveImage] = useState(0);
   const thumbnailsContainerRef = useRef<HTMLDivElement>(null);
-  const thumbnailRefs = useRef<(HTMLDivElement | null)[]>([]);
+  const thumbnailRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const touchStartX = useRef(0);
   const touchStartY = useRef(0);
 
-  // Função para fazer scroll até a thumbnail ativa
-  const scrollToActiveThumbnail = useCallback(() => {
-    if (
-      !thumbnailsContainerRef.current ||
-      !thumbnailRefs.current[activeImage]
-    ) {
-      return;
-    }
+  // Rola só a faixa de miniaturas: `scrollIntoView` rolaria a página junto
+  useEffect(() => {
+    const container = thumbnailsContainerRef.current;
+    const thumbnail = thumbnailRefs.current[activeImage];
+    if (!container || !thumbnail) return;
 
-    const activeThumbnail = thumbnailRefs.current[activeImage];
-
-    if (activeThumbnail) {
-      activeThumbnail.scrollIntoView({
-        behavior: 'smooth',
-        block: 'nearest',
-        inline: 'center',
-      });
-    }
+    container.scrollTo({
+      left:
+        thumbnail.offsetLeft -
+        (container.clientWidth - thumbnail.clientWidth) / 2,
+      behavior: 'smooth',
+    });
   }, [activeImage]);
 
-  // Executa o scroll sempre que a imagem ativa mudar
-  useEffect(() => {
-    scrollToActiveThumbnail();
-  }, [scrollToActiveThumbnail]);
+  const showPrevious = useCallback(() => {
+    setActiveImage((prev) => (prev === 0 ? images.length - 1 : prev - 1));
+  }, [images.length]);
+
+  const showNext = useCallback(() => {
+    setActiveImage((prev) => (prev === images.length - 1 ? 0 : prev + 1));
+  }, [images.length]);
 
   // Handlers para touch/swipe na imagem principal
   const handleTouchStart = useCallback(
@@ -69,34 +66,14 @@ export function RecipeImages({ images }: { images: CMSImages }) {
       if (Math.abs(deltaX) > Math.abs(deltaY) && Math.abs(deltaX) > 50) {
         if (deltaX > 0) {
           // Swipe para a direita - imagem anterior
-          setActiveImage((prev) => (prev === 0 ? images.length - 1 : prev - 1));
+          showPrevious();
         } else {
           // Swipe para a esquerda - próxima imagem
-          setActiveImage((prev) => (prev === images.length - 1 ? 0 : prev + 1));
+          showNext();
         }
       }
     },
-    [images.length]
-  );
-
-  // Navegação por clique na imagem principal (UX Law: Mobile-first design)
-  const handleImageClick = useCallback(
-    (event: React.MouseEvent<HTMLDivElement>) => {
-      if (images.length <= 1) return;
-
-      const rect = event.currentTarget.getBoundingClientRect();
-      const clickX = event.clientX - rect.left;
-      const imageWidth = rect.width;
-
-      // Zona esquerda (40%) = imagem anterior, zona direita (40%) = próxima imagem
-      // Zona central (20%) = sem ação (evita cliques acidentais)
-      if (clickX < imageWidth * 0.4) {
-        setActiveImage((prev) => (prev === 0 ? images.length - 1 : prev - 1));
-      } else if (clickX > imageWidth * 0.6) {
-        setActiveImage((prev) => (prev === images.length - 1 ? 0 : prev + 1));
-      }
-    },
-    [images.length]
+    [images.length, showNext, showPrevious]
   );
 
   if (images.length === 0) {
@@ -104,11 +81,10 @@ export function RecipeImages({ images }: { images: CMSImages }) {
   }
 
   // Utilizando a nova função para obter props otimizadas para a imagem principal
-  const activeImageData =
-    images[activeImage].formats?.small || images[activeImage];
+  const activeImageData = images[activeImage];
   const mainImageProps = getOptimizedImageProps(activeImageData, {
-    defaultWidth: 672,
-    defaultHeight: 504, // proporção 4:3
+    defaultWidth: 824,
+    defaultHeight: 618, // proporção 4:3
     priority: true,
     quality: 85,
     customSizes: mainImageSizes,
@@ -125,7 +101,7 @@ export function RecipeImages({ images }: { images: CMSImages }) {
           <span className="text-sm text-text-light" aria-live="polite">
             {activeImage + 1} de {images.length}
           </span>
-          <div className="text-xs text-text-muted">
+          <div className="text-xs text-text-light">
             Deslize ou toque nas laterais para navegar
           </div>
         </div>
@@ -133,10 +109,7 @@ export function RecipeImages({ images }: { images: CMSImages }) {
 
       {/* Main image display */}
       <div
-        className={`aspect-[4/3] relative rounded-lg overflow-hidden shadow-sm group ${
-          images.length > 1 ? 'cursor-pointer' : ''
-        }`}
-        onClick={handleImageClick}
+        className="aspect-[4/3] relative rounded-lg overflow-hidden shadow-sm group"
         onTouchStart={handleTouchStart}
         onTouchEnd={handleTouchEnd}
       >
@@ -147,18 +120,20 @@ export function RecipeImages({ images }: { images: CMSImages }) {
           {...mainImageProps}
         />
 
-        {/* Zonas de navegação invisíveis para múltiplas imagens */}
+        {/* Botões invisíveis sobre as laterais; o centro não tem ação */}
         {images.length > 1 && (
           <>
-            {/* Zona esquerda - imagem anterior */}
-            <div
-              className="absolute left-0 top-0 w-2/5 h-full z-10"
+            <button
+              type="button"
+              onClick={showPrevious}
+              className="absolute left-0 top-0 w-2/5 h-full z-10 cursor-pointer rounded-lg focus-visible:outline-4 focus-visible:-outline-offset-4 focus-visible:outline-primary"
               aria-label="Imagem anterior"
             />
 
-            {/* Zona direita - próxima imagem */}
-            <div
-              className="absolute right-0 top-0 w-2/5 h-full z-10"
+            <button
+              type="button"
+              onClick={showNext}
+              className="absolute right-0 top-0 w-2/5 h-full z-10 cursor-pointer rounded-lg focus-visible:outline-4 focus-visible:-outline-offset-4 focus-visible:outline-primary"
               aria-label="Próxima imagem"
             />
 
@@ -173,21 +148,14 @@ export function RecipeImages({ images }: { images: CMSImages }) {
       {images.length > 1 && (
         <div
           ref={thumbnailsContainerRef}
-          className="flex gap-4 overflow-x-auto py-3 px-2"
+          className="relative flex gap-4 overflow-x-auto py-3 px-2"
         >
           {images.map((image, index) => {
-            const thumbProps = getOptimizedImageProps(image, {
-              defaultWidth: 80,
-              defaultHeight: 80,
-              quality: 70,
-              customSizes: [{ size: '80px' }],
-              useDefaultSizes: false,
-            });
-
             const isActive = activeImage === index;
 
             return (
-              <div
+              <button
+                type="button"
                 key={image.url}
                 ref={(el) => {
                   thumbnailRefs.current[index] = el;
@@ -198,15 +166,17 @@ export function RecipeImages({ images }: { images: CMSImages }) {
                     : 'opacity-60 hover:opacity-100 hover:transform hover:scale-105'
                 }`}
                 onClick={() => setActiveImage(index)}
+                aria-label={`Ver foto ${index + 1} de ${images.length}`}
+                aria-current={isActive}
               >
                 <Image
                   src={image.formats?.thumbnail?.url || image.url}
-                  alt={image.alt || `Imagem ${index + 1} da receita`}
+                  alt=""
                   width={80}
                   height={80}
                   className="w-full h-full object-cover"
                 />
-              </div>
+              </button>
             );
           })}
         </div>

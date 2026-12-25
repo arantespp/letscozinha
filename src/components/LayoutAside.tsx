@@ -7,20 +7,26 @@ import type { AsideData } from 'src/methods/getAsideData';
 import Image from 'next/image';
 import Link from 'next/link';
 
+/** Seções do aside; cada página ajusta as suas em `asideSections`. */
+export type AsideSections = {
+  featuredEbook?: boolean;
+  whoIsLets?: boolean;
+  categories?: boolean;
+  newsletter?: {
+    title: string;
+    description: string;
+    formLayout?: 'row' | 'column';
+    textAlignment?: 'left' | 'center';
+  };
+};
+
 interface LayoutAsideProps {
   data: AsideData;
-  sections?: {
-    featuredEbook?: boolean;
-    whoIsLets?: boolean;
-    categories?: boolean;
-    newsletter?: {
-      title: string;
-      description: string;
-      formLayout?: 'row' | 'column';
-      textAlignment?: 'left' | 'center';
-    };
-  };
+  sections?: AsideSections;
 }
+
+/** Categorias listadas no aside (Miller's Law); as demais ficam em `/categorias` */
+const MAX_CATEGORIES = 7;
 
 export function LayoutAside({ data, sections = {} }: LayoutAsideProps) {
   const config = {
@@ -85,7 +91,18 @@ export function LayoutAside({ data, sections = {} }: LayoutAsideProps) {
         <Card className="h-full">
           <div className="flex flex-col gap-sm">
             <h3 className="font-heading text-lg text-center">Categorias</h3>
-            <CategoriesList categories={categoriesWithCounts} />
+            <CategoriesList
+              categories={categoriesWithCounts}
+              limit={MAX_CATEGORIES}
+            />
+            {categoriesWithCounts.length > MAX_CATEGORIES && (
+              <Link
+                href="/categorias"
+                className="inline-flex items-center min-h-[44px]"
+              >
+                Ver todas as categorias
+              </Link>
+            )}
           </div>
         </Card>
       )}

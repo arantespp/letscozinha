@@ -21,13 +21,13 @@ async function getCategoriesWithCounts(): Promise<CategoryWithCount[]> {
 
   const results = await Promise.all(
     allCategories.map(async (category) => {
-      const { data: recipes } = await getRecipes({
+      const { data: recipes, meta } = await getRecipes({
         categoryDocumentId: category.documentId,
         pagination: { page: 1, pageSize: 1 },
       });
 
       if (recipes.length > 0) {
-        return { ...category, recipeCount: recipes.length } as CategoryWithCount;
+        return { ...category, recipeCount: meta.pagination.total };
       }
       return null;
     })
@@ -48,7 +48,9 @@ export async function getAsideData(): Promise<AsideData> {
     featuredEbook:
       letsCozinhaResult.status === 'fulfilled'
         ? letsCozinhaResult.value.letsCozinha.ebooks_favoritos?.[0]
-          ? pickEbookForCard(letsCozinhaResult.value.letsCozinha.ebooks_favoritos[0])
+          ? pickEbookForCard(
+              letsCozinhaResult.value.letsCozinha.ebooks_favoritos[0]
+            )
           : null
         : null,
     letsProfile:

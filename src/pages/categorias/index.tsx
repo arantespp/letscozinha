@@ -68,6 +68,9 @@ export default function CategoriesPage({ categoriesWithCounts }: Props) {
   );
 }
 
+// A página já é a lista de categorias
+CategoriesPage.asideSections = false as const;
+
 export const getStaticProps: GetStaticProps<Props> = async () => {
   // getAsideData não lança: em falha do CMS, a lista de categorias vem vazia
   const asideData = await getAsideData();

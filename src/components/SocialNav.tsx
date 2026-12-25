@@ -66,7 +66,7 @@ export const SocialNav = ({
           target="_blank"
           rel="noopener noreferrer"
           aria-label={link.label}
-          className={linkClassName}
+          className={`inline-flex items-center min-h-[44px] min-w-[44px] ${linkClassName ?? ''}`}
         >
           <span className={iconClassName}>{link.icon}</span>
           {!noLabel && <span>{link.label}</span>}
