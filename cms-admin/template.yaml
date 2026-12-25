@@ -1,6 +1,7 @@
 # MCP de admin: cadastro de receitas no naturali. Publicação: README.md.
-# Entra quem é membro do projeto no naturali. Listar exige acesso de leitura à coleção
-# inteira; a escrita fica restrita às pastas de receitas e de fotos.
+# Entra, com um código por e-mail, quem está cadastrado como actor do projeto.
+# Listar exige acesso de leitura à coleção inteira; a escrita fica restrita às
+# pastas de receitas e de fotos.
 resources:
   Acesso:
     type: policy
@@ -452,7 +453,8 @@ resources:
           name: listar-ebooks
       auth:
         type: oauth
-        mode: members
+        mode: actors
+        sign_up: existing
 outputs:
   McpUrl:
     ref_attr: Servidor.url

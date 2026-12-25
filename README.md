@@ -83,8 +83,11 @@ cms-admin/                # MCP de admin: função e template do naturali
 
 As receitas do naturali são cadastradas em conversa com o Claude, por um
 servidor MCP hospedado no próprio naturali. Para conectar, adicione a URL dele
-(saída `McpUrl` do deploy) como conector personalizado no Claude e entre com uma
-conta que seja membro do projeto no naturali.
+(saída `McpUrl` do deploy) como conector personalizado no Claude e entre com o
+código enviado ao seu e-mail.
+
+Só entra quem está cadastrado: cada pessoa é um _actor_ do projeto no naturali
+com `external_id` igual a `email:<endereço>`. Apagar o _actor_ retira o acesso.
 
 - **Rascunho antes de publicar**: `criar-receita` grava com `rascunho: true`, que o site ignora. `publicar-receita` recusa uma receita sem descrição, resumo, categoria, foto ou uma das seções obrigatórias
 - **Nada é apagado**: `despublicar-receita` devolve a receita a rascunho, e o naturali guarda as versões anteriores
