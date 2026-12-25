@@ -46,13 +46,16 @@ export default function ReceitasPage({
     <>
       <Head>
         <title>{title}</title>
-        {searchQuery && <meta name="robots" content="noindex, follow" />}
+        {searchQuery ? (
+          <meta name="robots" content="noindex, follow" />
+        ) : (
+          <link rel="canonical" href={url} />
+        )}
         <meta name="description" content={description} />
         <meta
           name="keywords"
           content="todas as receitas, buscar receitas, receitas por ingredientes, receitas rápidas"
         />
-        <link rel="canonical" href={url} />
         <meta property="og:title" content={title} />
         <meta property="og:description" content={description} />
         <meta property="og:url" content={url} />

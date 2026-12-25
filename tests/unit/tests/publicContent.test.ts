@@ -46,7 +46,16 @@ test('pickRecipeForCard mantém só a primeira imagem', () => {
   const card = pickRecipeForCard({ ...recipe, imagens: [image, image] });
 
   expect(card.imagens).toHaveLength(1);
-  expect(card.imagens?.[0].formats.small?.url).toBe(image.url);
+  expect(card.imagens?.[0].formats?.small?.url).toBe(image.url);
+});
+
+test('o card é serializável com uma imagem só de url e dimensões', () => {
+  const card = pickRecipeForCard({
+    ...recipe,
+    imagens: [{ url: 'https://cdn/a.jpg', width: 1, height: 1 }],
+  });
+
+  expect(card).toStrictEqual(JSON.parse(JSON.stringify(card)));
 });
 
 test('Markdown da receita exclusiva mostra o preview e o e-book', async () => {

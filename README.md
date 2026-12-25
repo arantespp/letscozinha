@@ -305,4 +305,4 @@ Buscadores e assistentes de IA trazem os leitores que compram e-books.
   estáticas mantêm a última versão boa; sitemap, feed, Markdown e `/receitas`
   respondem 503. Nunca 404, nem lista vazia com 200.
 - **Paginação**: `/receitas?page=N` usa links e tem canonical próprio; resultado
-  de busca tem `noindex`.
+  de busca tem `noindex` e fica sem canonical.

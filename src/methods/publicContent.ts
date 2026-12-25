@@ -1,6 +1,6 @@
 import type { Ebook } from 'src/cms/ebooks';
 import type { Recipe } from 'src/cms/recipes';
-import type { CMSImage } from 'src/cms/types';
+import type { ImageAttributes } from 'src/cms/types';
 import { pickEbookForCard, type EbookForCard } from 'src/cms/ebooks';
 import { parseRecipe } from './parseRecipe';
 
@@ -13,34 +13,26 @@ import { parseRecipe } from './parseRecipe';
 /** Passos do modo de preparo exibidos em uma receita exclusiva. */
 const EXCLUSIVE_PREVIEW_STEPS = 2;
 
+type CardImage = Pick<ImageAttributes, 'url' | 'width' | 'height'>;
+
+type CardImageWithFormats = CardImage & { formats?: { small?: CardImage } };
+
 /** Dados mínimos de uma receita para renderizar um RecipeCard. */
 export type RecipeForCard = Pick<
   Recipe,
-  | 'id'
-  | 'documentId'
-  | 'nome'
-  | 'slug'
-  | 'meta_descricao'
-  | 'imagens'
-  | 'categorias'
->;
+  'id' | 'documentId' | 'nome' | 'slug' | 'meta_descricao' | 'categorias'
+> & { imagens?: CardImageWithFormats[] };
 
-const pickCardImage = ({ formats, ...image }: CMSImage) => ({
-  id: image.id,
-  documentId: image.documentId ?? '',
-  url: image.url,
-  width: image.width,
-  height: image.height,
-  mime: image.mime,
-  formats: formats?.small
-    ? {
-        small: {
-          url: formats.small.url,
-          width: formats.small.width,
-          height: formats.small.height,
-          mime: formats.small.mime,
-        },
-      }
+const pickImage = ({ url, width, height }: CardImage): CardImage => ({
+  url,
+  width,
+  height,
+});
+
+const pickCardImage = (image: CardImageWithFormats): CardImageWithFormats => ({
+  ...pickImage(image),
+  formats: image.formats?.small
+    ? { small: pickImage(image.formats.small) }
     : {},
 });
 
