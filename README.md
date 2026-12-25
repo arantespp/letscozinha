@@ -15,7 +15,7 @@ visitantes e os converte em compradores de e-books.
 
 ### Pré-requisitos
 
-- Node.js 20+
+- Node.js 26
 - [pnpm](https://pnpm.io/)
 
 ### Instalação e Desenvolvimento
