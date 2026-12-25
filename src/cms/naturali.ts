@@ -482,17 +482,32 @@ export const searchRecipes = async (args: {
   return [...found].slice(0, args.limit).map((doc) => toRecipe(doc, docs));
 };
 
+/**
+ * Ids mais parecidos com a receita. Compara documentos já indexados: não gera
+ * embedding, então basta à chave do site a permissão de leitura.
+ */
+const searchSimilar = async (args: {
+  recipe: Recipe;
+  dir: string;
+  limit: number;
+}) => {
+  const source = recipeDocs(await getDocs()).find(
+    (doc) => doc.metadata.slug === args.recipe.slug
+  );
+
+  return source
+    ? searchKnowledge({
+        dir: args.dir,
+        similar_to_document_id: source.id,
+        limit: args.limit,
+      })
+    : [];
+};
+
 export const searchSimilarRecipes = async (recipe: Recipe) => {
   const docs = await getDocs();
   const recipes = recipeDocs(docs);
-  const source = recipes.find((doc) => doc.metadata.slug === recipe.slug);
-  if (!source) return [];
-
-  const ids = await searchKnowledge({
-    dir: '/receitas',
-    similar_to_document_id: source.id,
-    limit: 3,
-  });
+  const ids = await searchSimilar({ recipe, dir: '/receitas', limit: 3 });
 
   return ids.flatMap((id) =>
     recipes.filter((doc) => doc.id === id).map((doc) => toRecipe(doc, docs))
@@ -501,11 +516,7 @@ export const searchSimilarRecipes = async (recipe: Recipe) => {
 
 export const getRecommendedEbook = async (recipe: Recipe) => {
   const ebooks = inDir(await getDocs(), '/ebooks');
-  const [id] = await searchKnowledge({
-    dir: '/ebooks',
-    query: recipe.nome,
-    limit: 1,
-  });
+  const [id] = await searchSimilar({ recipe, dir: '/ebooks', limit: 1 });
   const ebook = ebooks.find((doc) => doc.id === id);
 
   return ebook ? toEbook(ebook, await getBody(ebook)) : null;
