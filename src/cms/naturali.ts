@@ -9,7 +9,7 @@ import { PHOTOS_DIR, getDocumentBody } from './naturaliDocument';
  * Markdown e campos em `metadata`. As funções devolvem o mesmo formato do
  * Strapi, para que páginas e componentes não saibam de onde o dado vem.
  */
-export const USE_NATURALI = process.env.CMS_PROVIDER === 'naturali';
+export const USE_NATURALI = process.env.CMS_PROVIDER !== 'strapi';
 
 /**
  * Validade da listagem em memória. Cada instância do site tem a sua, então

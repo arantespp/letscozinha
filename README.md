@@ -43,9 +43,9 @@ pnpm dev        # http://localhost:3000
 
 | Variável              | Descrição                                            |
 | --------------------- | ---------------------------------------------------- |
-| `CMS_URL`             | URL do CMS (Strapi)                                  |
-| `CMS_TOKEN`           | Token de API do CMS                                  |
-| `CMS_PROVIDER`        | `naturali` lê o conteúdo do naturali; vazio, do Strapi |
+| `CMS_URL`             | URL do Strapi, usada com `CMS_PROVIDER=strapi`       |
+| `CMS_TOKEN`           | Token de API do Strapi                               |
+| `CMS_PROVIDER`        | Vazio lê o conteúdo do naturali; `strapi`, do Strapi |
 | `NATURALI_PROJECT_ID` | Projeto do naturali com o conteúdo                   |
 | `NATURALI_API_KEY`    | Chave de API desse projeto                           |
 | `MEILISEARCH_HOST`    | Host do Meilisearch (busca de receitas e e-books)    |
@@ -58,8 +58,8 @@ pnpm dev        # http://localhost:3000
 
 - **Next.js (Pages Router)** com **React** e **TypeScript**
 - **Tailwind CSS** com tema centralizado (design tokens em `globals.css`)
-- **Strapi** (headless CMS) - receitas, categorias, e-books e single types (`src/cms/`)
-- **naturali** - fonte de conteúdo alternativa ao Strapi, ativada por `CMS_PROVIDER=naturali` (`src/cms/naturali.ts`): cada conteúdo é um documento em `/receitas`, `/categorias`, `/ebooks` ou `/paginas`, com o corpo em Markdown e os campos em `metadata`; a busca e as recomendações também saem dele
+- **naturali** - CMS (`src/cms/naturali.ts`): cada conteúdo é um documento em `/receitas`, `/categorias`, `/ebooks` ou `/paginas`, com o corpo em Markdown e os campos em `metadata`; a busca e as recomendações também saem dele
+- **Strapi** - fonte de reserva, com o conteúdo congelado, ativada por `CMS_PROVIDER=strapi`
 - **MCP de admin** - cadastro de receitas no naturali pelo Claude (`cms-admin/`, descrito abaixo)
 - **Meilisearch** - busca de receitas e e-books com busca semântica (embedders OpenAI)
 - **Listmonk** - newsletter, via rota interna `/api/subscribe`
