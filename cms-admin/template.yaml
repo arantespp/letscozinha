@@ -352,6 +352,35 @@ resources:
           ref_attr: Funcao.url
         auth:
           type: tool_assertion
+  ProximaReceitaParaConferir:
+    type: tool
+    properties:
+      name: proxima-receita-para-conferir
+      type: http
+      description:
+        Traz completa a próxima receita que uma pessoa ainda não conferiu, das mais
+        urgentes às menos, com o que falta (conferir), as sugestões para completá-la e
+        quantas ainda faltam. Nada é marcado como conferido.
+      parameters:
+        type: object
+        properties:
+          acao:
+            type: string
+          pular:
+            type: array
+            items:
+              type: string
+            description: Slugs das receitas que a pessoa deixou para depois nesta conversa.
+        required:
+          - acao
+        additionalProperties: false
+      preset_parameters:
+        acao: proxima-receita-para-conferir
+      execute:
+        url:
+          ref_attr: Funcao.url
+        auth:
+          type: tool_assertion
   ValidarReceita:
     type: tool
     properties:
@@ -359,7 +388,7 @@ resources:
       type: http
       description:
         Marca que a pessoa conferiu a receita e ela está certa. Recusa, dizendo o que corrigir,
-        se o texto tiver problema. Use só quando a pessoa disser que está certa. Mudar o nome, o
+        se o texto tiver problema. Use só quando a pessoa disser que está certa. Isso apaga as sugestões dela. Mudar o nome, o
         texto, as categorias, os tempos ou o rendimento depois desfaz a marca.
       parameters:
         type: object
@@ -493,7 +522,7 @@ resources:
 
         Para uma receita nova: procure com listar-receitas se ela já existe, veja as categorias, crie o rascunho com criar-receita, passe o link de preparar-envio-de-fotos e, quando a pessoa disser que enviou, use adicionar-fotos. Mostre o resultado e só publique quando a pessoa aprovar.
 
-        Para conferir as receitas: use listar-receitas com validada false e siga uma por vez. Com ler-receita, mostre à pessoa o texto, as categorias, os tempos, o rendimento e o que está em conferir. Dê atenção a receitas de "Sem glúten" ou sem algum alimento que citem ingredientes que o contêm. Pergunte o que faltar, grave as correções com atualizar-receita e, só quando a pessoa disser que está certa, use validar-receita. Nunca valide por conta própria nem várias de uma vez sem mostrá-las.
+        Para conferir as receitas: use proxima-receita-para-conferir e siga uma por vez; em pular, mande as que a pessoa deixar para depois. Mostre o texto, as categorias, os tempos, o rendimento e o que está em conferir. Se houver sugestoes, comece pelo alerta e ofereça as demais como ponto de partida: elas saíram do texto da receita e só valem quando a pessoa confirmar, com uma quantidade no lugar de cada (?). Diga quantas faltam. Dê atenção a receitas de "Sem glúten" ou sem algum alimento que citem ingredientes que o contêm. Pergunte o que faltar, grave as correções com atualizar-receita e, só quando a pessoa disser que está certa, use validar-receita. Nunca valide por conta própria nem várias de uma vez sem mostrá-las.
 
         Não invente ingredientes, quantidades, tempos ou rendimento: pergunte o que faltar. A descrição, a meta_descricao e as keywords você pode redigir a partir da receita.
       tools:
@@ -515,6 +544,9 @@ resources:
         - tool_id:
             ref: DespublicarReceita
           name: despublicar-receita
+        - tool_id:
+            ref: ProximaReceitaParaConferir
+          name: proxima-receita-para-conferir
         - tool_id:
             ref: ValidarReceita
           name: validar-receita

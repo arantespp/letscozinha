@@ -1,5 +1,15 @@
 import type { CMSImage } from '../src/cms/types';
 
+/** O que falta na receita, tirado do texto dela, para a pessoa confirmar. */
+export type Suggestions = {
+  /** O que resolver antes do resto, como um alimento que contradiz a categoria */
+  alerta?: string;
+  /** Lista em Markdown; "(?)" marca a quantidade que o texto não diz */
+  ingredientes?: string;
+  tempo_cozimento?: string;
+  rendimento?: string;
+};
+
 /** Campos de `metadata` que o admin lê ou grava; os demais são preservados. */
 export type Metadata = {
   slug: string;
@@ -21,6 +31,8 @@ export type Metadata = {
   rendimento?: string;
   /** Quando uma pessoa conferiu a receita como ela está */
   validada_em?: string;
+  /** Só até a receita ser validada; o site não mostra */
+  sugestoes?: Suggestions;
   preco?: number;
   [key: string]: unknown;
 };
@@ -99,7 +111,7 @@ export type Naturali = {
 
 export type Context = { naturali: Naturali; project_id: string };
 
-/** Recusa que a pessoa pode resolver; chega ao Claude como `erro`. */
+/** Recusa que a pessoa pode resolver; chega ao assistente como `erro`. */
 export class Refusal extends Error {}
 
 /** O dado da resposta, ou um erro com a mensagem da API. */
