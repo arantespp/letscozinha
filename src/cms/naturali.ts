@@ -1,4 +1,4 @@
-import type { Category } from './categories';
+import type { Category, CategoryForCard } from './categories';
 import type { Ebook } from './ebooks';
 import type { Recipe, SimplifiedRecipe } from './recipes';
 import type { CMSImage, CMSMeta } from './types';
@@ -12,11 +12,9 @@ import {
 } from './recipeSearch';
 
 /**
- * Provedor de conteúdo no naturali. Cada conteúdo é um documento: corpo em
- * Markdown e campos em `metadata`. As funções devolvem o mesmo formato do
- * Strapi, para que páginas e componentes não saibam de onde o dado vem.
+ * Conteúdo do site no naturali. Cada conteúdo é um documento: corpo em Markdown
+ * e campos em `metadata`.
  */
-export const USE_NATURALI = process.env.CMS_PROVIDER !== 'strapi';
 
 /**
  * Validade da listagem em memória. Cada instância do site tem a sua, então
@@ -311,11 +309,11 @@ export const getAllSimplifiedRecipes = async () => {
   return { allSimplifiedRecipes };
 };
 
-const byName = (a: Category, b: Category) =>
+const byName = (a: CategoryForCard, b: CategoryForCard) =>
   a.nome.localeCompare(b.nome, 'pt-BR');
 
 /** Sem `descricao`, que é o corpo e custa uma requisição por categoria. */
-export const getCategoriesForCard = async () => {
+export const getCategoriesForCard = async (): Promise<CategoryForCard[]> => {
   const docs = inDir(await getDocs(), '/categorias');
 
   return docs.map((doc) => toCategory(doc)).sort(byName);
@@ -583,7 +581,7 @@ const searchSimilar = async (args: {
   return [...new Set(results.map(({ document_id }) => document_id))];
 };
 
-export const searchSimilarRecipes = async (recipe: Recipe) => {
+export const searchSimilarRecipes = async ({ recipe }: { recipe: Recipe }) => {
   const docs = await getDocs();
   const recipes = recipeDocs(docs);
   const ids = await searchSimilar({ recipe, dir: '/receitas', limit: 3 });

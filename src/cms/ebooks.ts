@@ -1,10 +1,7 @@
-import { API_MAX_LIMIT, CMS_URL, cmsFetch } from './config';
+import { getAllEbooks } from './naturali';
+import type { CMSData, CMSImage } from './types';
 
-import * as naturali from './naturali';
-import qs from 'qs';
-import type { CMSDataArrayResponse, CMSImage, CMSData } from './types';
-
-export const EBOOK_POPULATE = ['imagem', 'pdf'];
+export { getAllEbooks };
 
 export type EbookAttributes = {
   titulo: string;
@@ -28,8 +25,6 @@ export type EbookAttributes = {
   checkout_url: string | null;
   preco: number | null;
 };
-
-export type CMSEbooksResponse = CMSDataArrayResponse<EbookAttributes>;
 
 export type Ebook = CMSData<EbookAttributes>;
 
@@ -60,63 +55,6 @@ export function pickEbookForCard(ebook: Ebook): EbookForCard {
     imagem: ebook.imagem,
   };
 }
-
-export const ebookQueryFilters = {
-  imagem: {
-    $notNull: true,
-  },
-  pdf: {
-    $notNull: true,
-  },
-  checkout_url: {
-    $notNull: true,
-  },
-  pagina_website: {
-    $notNull: true,
-  },
-  descricao: {
-    $notNull: true,
-  },
-};
-
-const getAllEbooksWithoutCache = async () => {
-  if (naturali.USE_NATURALI) return naturali.getAllEbooks();
-
-  let allEbooks: Ebook[] = [];
-  let page = 1;
-  let pageCount = 1;
-
-  const fetchPage = async () => {
-    const query = qs.stringify({
-      pagination: {
-        page,
-        pageSize: API_MAX_LIMIT,
-      },
-      populate: EBOOK_POPULATE,
-      filters: {
-        ...ebookQueryFilters,
-      },
-      sort: ['preco:desc'], // Ordenar por updatedAt (mais recente primeiro)
-    });
-
-    const response = await cmsFetch<CMSDataArrayResponse<EbookAttributes>>(
-      `${CMS_URL}/api/lets-cozinha-ebooks?${query}`
-    );
-
-    return response;
-  };
-
-  do {
-    const response = await fetchPage();
-    allEbooks.push(...response.data);
-    pageCount = response.meta?.pagination.pageCount || 1;
-    page++;
-  } while (page <= pageCount);
-
-  return { allEbooks };
-};
-
-export const getAllEbooks = getAllEbooksWithoutCache;
 
 export const getEbook = async (args: { slug?: string }) => {
   const { allEbooks } = await getAllEbooks();

@@ -34,13 +34,3 @@ export type CMSMeta = {
     total: number;
   };
 };
-
-export type CMSDataArrayResponse<Attributes = Record<string, unknown>> = {
-  data: CMSData<Attributes>[];
-  meta: CMSMeta;
-};
-
-export type CMSSingleDataResponse<Attributes = Record<string, unknown>> = {
-  data: CMSData<Attributes>;
-  meta: {};
-};

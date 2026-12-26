@@ -10,11 +10,9 @@ import { Markdown } from 'src/components/Markdown';
 import {
   getRecommendedEbook,
   getRecipe,
-  getAllRecipes,
   getAllSimplifiedRecipes,
   searchSimilarRecipes,
 } from 'src/cms/recipes';
-import { USE_NATURALI } from 'src/cms/naturali';
 import { pickEbookForCard, type EbookForCard } from 'src/cms/ebooks';
 import { MarkdownAlternate } from 'src/components/MarkdownAlternate';
 import { RecipeByline } from 'src/components/RecipeByline';
@@ -236,13 +234,12 @@ RecipePage.asideSections = { featuredEbook: false };
 
 export const getStaticPaths: GetStaticPaths = async () => {
   try {
-    // No Strapi, getAllRecipes aquece o cache que getRecipe usa em cada página.
-    const recipes = USE_NATURALI
-      ? (await getAllSimplifiedRecipes()).allSimplifiedRecipes
-      : (await getAllRecipes()).allRecipes;
+    const { allSimplifiedRecipes } = await getAllSimplifiedRecipes();
 
     return {
-      paths: recipes.map((recipe) => ({ params: { slug: recipe.slug } })),
+      paths: allSimplifiedRecipes.map((recipe) => ({
+        params: { slug: recipe.slug },
+      })),
       fallback: 'blocking',
     };
   } catch {
