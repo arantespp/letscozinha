@@ -594,7 +594,7 @@ const searchSimilar = async (args: {
 export const searchSimilarRecipes = async ({ recipe }: { recipe: Recipe }) => {
   const docs = await getDocs();
   const recipes = recipeDocs(docs);
-  const ids = await searchSimilar({ recipe, dir: '/receitas', limit: 3 });
+  const ids = await searchSimilar({ recipe, dir: '/receitas', limit: 4 });
 
   return ids.flatMap((id) =>
     recipes.filter((doc) => doc.id === id).map((doc) => toRecipe(doc, docs))
@@ -608,6 +608,13 @@ export const getRecommendedEbook = async (recipe: Recipe) => {
 
   return ebook ? toEbook(ebook, await getBody(ebook)) : null;
 };
+
+/** Nomes das receitas que só o e-book traz completas, as mais novas primeiro. */
+export const getExclusiveRecipeNames = async (ebook: { slug: string }) =>
+  recipeDocs(await getDocs())
+    .filter((doc) => doc.metadata.mostrar_ebook === ebook.slug)
+    .sort((a, b) => b.metadata.criado_em.localeCompare(a.metadata.criado_em))
+    .map((doc) => doc.title);
 
 /** Páginas a revalidar para um evento `documents.*` do naturali. */
 export const getPathsToRevalidate = (document: {

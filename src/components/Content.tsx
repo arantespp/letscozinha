@@ -8,7 +8,7 @@ interface ContentProps {
   /** Título da página */
   title: string;
   /** Descrição da página (opcional) */
-  description?: string;
+  description?: React.ReactNode;
   /** Array manual de breadcrumbs */
   breadcrumb?: BreadcrumbItem[];
   /** Conteúdo da página */
@@ -48,6 +48,9 @@ export function Content({
   children,
   className = '',
 }: ContentProps) {
+  // Um componente pode trazer blocos, inválidos dentro de um `<p>`
+  const DescriptionTag = typeof description === 'string' ? 'p' : 'div';
+
   return (
     <div className={`w-full ${className}`}>
       {/* Breadcrumb Navigation */}
@@ -63,7 +66,9 @@ export function Content({
           {title}
         </h1>
         {description && (
-          <p className="text-text-light leading-relaxed">{description}</p>
+          <DescriptionTag className="text-text-light leading-relaxed">
+            {description}
+          </DescriptionTag>
         )}
       </div>
 

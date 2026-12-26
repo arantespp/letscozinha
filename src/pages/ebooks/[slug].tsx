@@ -53,7 +53,10 @@ function EbookHero({
             {formatPrice(ebook.preco)}
           </p>
         )}
-        <EbookBuyButton checkoutUrl={ebook.checkout_url} />
+        <EbookBuyButton
+          checkoutUrl={ebook.checkout_url}
+          ebookSlug={ebook.slug}
+        />
       </div>
       <div className="text-text-light text-lg leading-relaxed lg:col-start-1 lg:row-start-2">
         <Markdown compiledSource={descricaoCompiledSource} />
@@ -135,7 +138,10 @@ export default function EbookPage({
                   <p className="text-text-light mb-lg">
                     Tenha acesso imediato a todas as receitas exclusivas.
                   </p>
-                  <EbookBuyButton checkoutUrl={ebook.checkout_url} />
+                  <EbookBuyButton
+                    checkoutUrl={ebook.checkout_url}
+                    ebookSlug={ebook.slug}
+                  />
                 </div>
               </div>
             </div>

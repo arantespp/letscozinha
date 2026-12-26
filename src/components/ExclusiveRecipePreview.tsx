@@ -95,7 +95,11 @@ export function ExclusiveRecipePreview({
         </div>
 
         <div className="p-sm md:p-md">
-          <EbookCard ebook={ebook} variant="featured" priority />
+          <EbookCard
+            ebook={ebook}
+            variant="featured"
+            placement="receita-exclusiva"
+          />
         </div>
       </div>
     </div>

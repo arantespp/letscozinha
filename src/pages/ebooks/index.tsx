@@ -9,6 +9,7 @@ import {
   type EbookForCard,
 } from 'src/cms/ebooks';
 import { getPageTitle } from 'src/methods/getPageTitle';
+import { sortEbooksBySeason } from 'src/methods/sortEbooksBySeason';
 import { getRevalidate } from 'src/methods/pageFailure';
 import { getUrl } from 'src/methods/getUrl';
 import { getAsideData, type AsideData } from 'src/methods/getAsideData';
@@ -89,7 +90,9 @@ export const getStaticProps: GetStaticProps<Props> = async () => {
 
   const ebooks =
     ebooksResult.status === 'fulfilled'
-      ? ebooksResult.value.allEbooks.map(pickEbookForCard)
+      ? sortEbooksBySeason(ebooksResult.value.allEbooks, new Date()).map(
+          pickEbookForCard
+        )
       : [];
 
   const asideData =

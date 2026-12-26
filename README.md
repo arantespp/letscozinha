@@ -27,27 +27,27 @@ pnpm dev        # http://localhost:3000
 
 ### Scripts
 
-| Script              | Descrição                                      |
-| ------------------- | ---------------------------------------------- |
-| `pnpm dev`          | Servidor de desenvolvimento                    |
-| `pnpm build`        | Build de produção                              |
-| `pnpm start`        | Servidor de produção                           |
-| `pnpm lint`         | Lint                                           |
-| `pnpm test`         | Testes unitários (jest, `tests/unit`)          |
-| `pnpm analyze`      | Build com análise de bundle                    |
-| `pnpm index-now`    | Submete as URLs do sitemap publicado ao IndexNow |
-| `pnpm print-recipe` | Imprime uma receita do CMS no terminal         |
-| `pnpm deploy:cms-admin` | Publica o MCP de admin no naturali         |
+| Script                  | Descrição                                        |
+| ----------------------- | ------------------------------------------------ |
+| `pnpm dev`              | Servidor de desenvolvimento                      |
+| `pnpm build`            | Build de produção                                |
+| `pnpm start`            | Servidor de produção                             |
+| `pnpm lint`             | Lint                                             |
+| `pnpm test`             | Testes unitários (jest, `tests/unit`)            |
+| `pnpm analyze`          | Build com análise de bundle                      |
+| `pnpm index-now`        | Submete as URLs do sitemap publicado ao IndexNow |
+| `pnpm print-recipe`     | Imprime uma receita do CMS no terminal           |
+| `pnpm deploy:cms-admin` | Publica o MCP de admin no naturali               |
 
 ### Variáveis de Ambiente
 
-| Variável              | Descrição                                            |
-| --------------------- | ---------------------------------------------------- |
-| `NATURALI_PROJECT_ID` | Projeto do naturali com o conteúdo                   |
-| `NATURALI_API_KEY`    | Chave de API desse projeto                           |
-| `LETS_COZINHA_API_KEY`| Chave para rotas internas de API (ex.: revalidação)  |
-| `GA4_PROPERTY_ID`     | Propriedade do Google Analytics 4                    |
-| `GOOGLE_SERVICE_KEY`  | Credencial de service account do Google              |
+| Variável               | Descrição                                           |
+| ---------------------- | --------------------------------------------------- |
+| `NATURALI_PROJECT_ID`  | Projeto do naturali com o conteúdo                  |
+| `NATURALI_API_KEY`     | Chave de API desse projeto                          |
+| `LETS_COZINHA_API_KEY` | Chave para rotas internas de API (ex.: revalidação) |
+| `GA4_PROPERTY_ID`      | Propriedade do Google Analytics 4                   |
+| `GOOGLE_SERVICE_KEY`   | Credencial de service account do Google             |
 
 A chave do naturali usa a política `Read only` mais uma com `embeddings:CreateEmbeddings`, exigida pela busca por significado.
 
@@ -173,7 +173,7 @@ critério de desempate.
 │ │        (100% width)               │ │
 │ │                                   │ │
 │ │ • Seções integradas:              │ │
-│ │   - Newsletter contextual         │ │
+│ │   - Ingredientes e preparo        │ │
 │ │   - Compartilhamento social       │ │
 │ │   - CTAs de conversão             │ │
 │ ├───────────────────────────────────┤ │
@@ -209,7 +209,8 @@ critério de desempate.
 
 **Objetivo**: Converter visitantes em compradores de e-books
 
-- **Hero**: E-book principal + headline impactante + CTA grande
+- **Hero**: E-book principal + headline impactante + CTA grande. O da época vem
+  primeiro, e o de outra época por último (`src/methods/sortEbooksBySeason.ts`)
 - **Content**: E-books em destaque (3-4 máximo - Choice Overload), newsletter
   geral, receitas populares (prova social)
 
@@ -227,27 +228,30 @@ critério de desempate.
 
 #### Receitas Completas (Padrão)
 
-Ordem do conteúdo, baseada em psicologia de conversão:
+A largura toda é da receita, sem aside. Ordem do conteúdo:
 
-1. **Valor primeiro**: Breadcrumb + título + autoria e resumo (`RecipeByline`) + galeria + ingredientes + modo de
-   preparo completo (o usuário recebe o que veio buscar)
-2. **Reciprocidade**: Compartilhamento social após o consumo do valor
-3. **Commitment**: Newsletter contextual no momento de maior satisfação
-   (Peak-End Rule)
-4. **Conversão principal**: E-book recomendado (variant `featured`) quando há
-   maior confiança estabelecida
-5. **Retenção**: Receitas similares para manter engajamento e reduzir bounce
+1. **O prato na primeira tela** (`RecipeHeader`): título, descrição em duas
+   linhas no mobile ("Ler mais" abre o resto), foto e resumo (`RecipeFacts`).
+   No desktop, a foto fica ao lado do texto
+2. **A receita** (`RecipeInstructions`): ingredientes marcáveis, fixos ao lado do
+   preparo no desktop, passos em letra maior e opção de manter a tela ligada
+3. **Conversão principal** (`RecipeEbookOffer`): o e-book recomendado logo após
+   o preparo, com receitas que só ele traz completas e o preço no botão
+4. **Retenção**: receitas similares em cards `compact`
+5. **Reciprocidade**: compartilhamento social
+6. **Créditos**: autoria, datas, categorias e Instagram. A newsletter é a do
+   footer, para não repetir
 
 #### Receitas Exclusivas (`mostrar_ebook` definido)
 
 - **Preview limitado**: Apenas 2 parágrafos do modo de preparo, com gradiente
   de fade-out no segundo - Curiosity Gap
-- **CTA no topo**: link para o e-book, com preço, logo após o título
+- **CTA no topo**: link para o e-book, com preço, logo após a foto
 - **Single CTA**: Foco total na conversão do e-book específico, zero distrações
 - **Scarcity Principle**: Preview limitado cria sensação de exclusividade
 
-**Copy**: título aspiracional ("Para você que ama cozinhar"), texto conciso,
-conexão contextual com o nome da receita, tom elegante sem linguagem vendedora.
+**Copy**: concreta. Diz o que o e-book traz e quanto custa, em tom elegante e
+sem linguagem vendedora.
 
 ### 4. **Categorias (`/categorias`)**
 
@@ -297,7 +301,7 @@ ativar/desativar seções por rota: a página declara `Pagina.asideSections`
 
 **Exceções**:
 
-- **Receita (`/receitas/:slug`)**: E-book como seção integrada no Content
+- **Receita (`/receitas/:slug`)**: Não possui Aside; o e-book vem após o preparo
 - **Categorias (`/categorias`)**: Não possui Aside
 - **E-books (`/ebooks`)**: Newsletter específica, sem featured ebook
 - **E-book (`/ebooks/:slug`)**: Aside minimal (apenas Conheça a Lets)
@@ -310,6 +314,16 @@ ativar/desativar seções por rota: a página declara `Pagina.asideSections`
 - `/contato` - Suporte e confiança
 - `/politica-de-privacidade` - Legal
 - `/termos-de-uso` - Legal
+
+---
+
+## 📊 Medição
+
+O Vercel Web Analytics mede sem cookies e precisa estar ativado no projeto da
+Vercel; os eventos dependem do plano. Eles ficam em `src/methods/trackEvent.ts`:
+
+- `clique_ebook`: clique que leva à página de um e-book, com a posição e a página
+- `clique_comprar`: clique que abre o checkout
 
 ---
 

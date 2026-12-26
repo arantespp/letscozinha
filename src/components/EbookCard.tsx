@@ -2,6 +2,10 @@ import { Card } from './Card';
 import { LinkButton } from './LinkButton';
 import { getOptimizedImageProps } from 'src/methods/generateNextImageSizesString';
 import { formatPrice } from 'src/methods/formatPrice';
+import {
+  trackEbookClick,
+  type EbookClickPlacement,
+} from 'src/methods/trackEvent';
 import Image from 'next/image';
 import Link from 'next/link';
 import logo from '../../public/logo.webp';
@@ -42,6 +46,8 @@ type EbookCardProps = {
   variant?: 'default' | 'featured' | 'minimal';
   /** Show price information */
   showPrice?: boolean;
+  /** Posição registrada na medição de cliques */
+  placement?: EbookClickPlacement;
 };
 
 /**
@@ -85,9 +91,11 @@ export function EbookCard({
   priority = false,
   variant = 'default',
   showPrice = true,
+  placement = 'card',
 }: EbookCardProps) {
   const href = `/ebooks/${ebook.slug}`;
   const image = ebook.imagem;
+  const onClick = () => trackEbookClick({ ebook: ebook.slug, placement });
 
   // Usando a nova função helper que retorna todas as props otimizadas
   const imageProps = getOptimizedImageProps(image, {
@@ -134,6 +142,7 @@ export function EbookCard({
       >
         <Link
           href={href}
+          onClick={onClick}
           className={`overflow-hidden rounded-lg block ${variant === 'featured' ? 'md:w-64 md:shrink-0' : ''}`}
         >
           <div className={config.imageClass}>
@@ -157,6 +166,7 @@ export function EbookCard({
           <h3 className={`my-none line-clamp-2 ${config.titleClass}`}>
             <Link
               href={href}
+              onClick={onClick}
               className="no-underline hover:text-primary transition-colors"
             >
               {ebook.titulo}
@@ -185,6 +195,7 @@ export function EbookCard({
 
           <LinkButton
             href={href}
+            onClick={onClick}
             variant="primary"
             className="mt-2 text-center font-medium transition-colors min-h-[44px]"
             aria-label={`Ver detalhes do e-book: ${ebook.titulo}`}

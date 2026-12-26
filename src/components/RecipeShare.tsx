@@ -64,29 +64,7 @@ export const RecipeShare = ({ recipe }: { recipe: PublicRecipe }) => {
   return (
     <Card variant="subtle">
       <div className="flex flex-col gap-sm">
-        {/* Header */}
-        <div className="flex items-center gap-sm">
-          <div
-            className="w-12 h-12 rounded-full bg-primary/20 flex items-center justify-center text-xl"
-            aria-hidden="true"
-          >
-            📤
-          </div>
-          <h2 className="text-xl text-text-dark mb-0">Compartilhar Receita</h2>
-        </div>
-
-        {/* Description */}
-        <p className="text-text-light text-sm leading-relaxed">
-          Gostou da receita
-          {recipe.nome && (
-            <>
-              {' '}
-              de <strong className="text-text-dark">{recipe.nome}</strong>
-            </>
-          )}
-          ? Compartilhe com amigos e familiares para que eles possam
-          experimentar também!
-        </p>
+        <h2 className="text-xl mb-0">Compartilhar receita</h2>
 
         {/* Social Share Buttons */}
         <div

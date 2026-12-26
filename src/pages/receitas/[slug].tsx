@@ -1,13 +1,12 @@
 import * as React from 'react';
 import Head from 'next/head';
 import type { GetStaticPaths, GetStaticProps } from 'next';
+import type { Pluggable } from 'unified';
 import { serialize } from 'next-mdx-remote-client/serialize';
-import { Content } from 'src/components/Content';
 import { CategoryTag } from 'src/components/CategoryTag';
 import { JsonLd } from 'src/components/JsonLd';
-import { LinkButton } from 'src/components/LinkButton';
-import { Markdown } from 'src/components/Markdown';
 import {
+  getExclusiveRecipeNames,
   getRecommendedEbook,
   getRecipe,
   getAllSimplifiedRecipes,
@@ -15,19 +14,20 @@ import {
 } from 'src/cms/recipes';
 import { pickEbookForCard, type EbookForCard } from 'src/cms/ebooks';
 import { MarkdownAlternate } from 'src/components/MarkdownAlternate';
+import { RecipeEbookOffer } from 'src/components/RecipeEbookOffer';
+import type { RecipeSummary } from 'src/components/RecipeFacts';
+import { RecipeHeader } from 'src/components/RecipeHeader';
+import { RecipeInstructions } from 'src/components/RecipeInstructions';
 import { RecipeByline } from 'src/components/RecipeByline';
-import { RecipeImages } from 'src/components/RecipeImages';
 import { RecipeInstagramLinks } from 'src/components/RecipeInstagramLinks';
 import { RecipeShare } from 'src/components/RecipeShare';
 import { RecipesList } from 'src/components/RecipesList';
-import { EmailSubscription } from 'src/components/EmailSubscription';
 import { getLetsCozinhaLets } from 'src/cms/singleTypes';
 import { getRecipeSchema } from 'src/methods/getRecipeSchema';
 import { getMetaDescription } from 'src/methods/getMetaDescription';
 import { getUrl } from 'src/methods/getUrl';
-import { formatPrice } from 'src/methods/formatPrice';
+import { remarkIngredients } from 'src/methods/remarkIngredients';
 import { remarkRecipeSteps } from 'src/methods/remarkRecipeSteps';
-import type { RecipeTimes } from 'src/methods/recipeTimes';
 import { getNotFound } from 'src/methods/pageFailure';
 import {
   getVisibleRecipe,
@@ -38,25 +38,22 @@ import {
   type RecipeForCard,
 } from 'src/methods/publicContent';
 import { WEBSITE_NAME } from 'src/constants';
-import { EbookCard } from 'src/components/EbookCard';
 import { ExclusiveRecipePreview } from 'src/components/ExclusiveRecipePreview';
 import { getAsideData, type AsideData } from 'src/methods/getAsideData';
 
 type Props = {
   recipe: PublicRecipe;
   recipeSchema: Awaited<ReturnType<typeof getRecipeSchema>> | null;
-  summary: {
-    ingredientsCount: number;
-    stepsCount: number;
-    recipeYield?: string;
-    times: RecipeTimes;
-  } | null;
+  summary: RecipeSummary | null;
   letsNome: string;
   similarRecipes: RecipeForCard[];
   recommendedEbook: EbookForCard | null;
+  /** Receitas que só o e-book recomendado traz completas */
+  ebookRecipes: string[];
   exclusiveInstructions: string[];
   asideData: AsideData;
-  receitaCompiledSource: string;
+  ingredientsSource: string;
+  stepsSource: string;
 };
 
 export default function RecipePage({
@@ -66,25 +63,12 @@ export default function RecipePage({
   letsNome,
   similarRecipes,
   recommendedEbook,
+  ebookRecipes,
   exclusiveInstructions,
-  receitaCompiledSource,
+  ingredientsSource,
+  stepsSource,
 }: Props) {
   const isExclusiveRecipe = checkExclusiveRecipe(recipe);
-
-  const images =
-    recipe.imagens?.map((img, index) => ({
-      ...img,
-      alt:
-        img.alternativeText ||
-        img.alt ||
-        (index === 0 ? recipe.nome : `${recipe.nome}, foto ${index + 1}`),
-    })) || [];
-
-  const breadcrumb = [
-    { name: 'Home', href: '/' },
-    { name: 'Receitas', href: '/receitas' },
-    { name: recipe.nome },
-  ];
 
   const url = getUrl(`/receitas/${recipe.slug}`);
   const pageTitle = `Receita de ${recipe.nome} | ${WEBSITE_NAME}`;
@@ -111,129 +95,68 @@ export default function RecipePage({
 
       <JsonLd schema={recipeSchema} />
 
-      <Content
-        title={recipe.nome}
-        description={recipe.descricao}
-        breadcrumb={breadcrumb}
-      >
-        <Content.Section variant="meta">
-          <div className="space-y-sm">
-            <RecipeByline
-              author={letsNome}
-              publishedAt={recipe.createdAt}
-              updatedAt={recipe.updatedAt}
-              ingredientsCount={summary?.ingredientsCount ?? 0}
-              stepsCount={summary?.stepsCount ?? 0}
-              recipeYield={summary?.recipeYield}
-              times={summary?.times}
-            />
-            {recipe.categorias && recipe.categorias.length > 0 && (
-              <div className="flex flex-wrap gap-xs">
-                {recipe.categorias.map((categoria) => (
-                  <CategoryTag
-                    key={categoria.slug}
-                    nome={categoria.nome}
-                    slug={categoria.slug}
-                  />
-                ))}
-              </div>
-            )}
-            <div className="flex flex-wrap items-center gap-x-md">
-              <RecipeInstagramLinks instagram_posts={recipe.instagram_posts} />
-              {!isExclusiveRecipe && images.length > 0 && (
-                <a
-                  href="#receita"
-                  className="inline-flex items-center min-h-[44px] text-secondary font-medium"
-                >
-                  Ir para a receita
-                </a>
-              )}
-            </div>
-            {recipe.mostrar_ebook && (
-              <div className="flex flex-col sm:flex-row sm:items-center gap-sm">
-                <p className="mb-0 text-text-light">
-                  Receita completa no e-book{' '}
-                  <strong className="text-text-dark">
-                    {recipe.mostrar_ebook.titulo}
-                  </strong>
-                </p>
-                <LinkButton
-                  href={`/ebooks/${recipe.mostrar_ebook.slug}`}
-                  className="min-h-[44px] px-md font-medium whitespace-nowrap"
-                >
-                  {recipe.mostrar_ebook.preco
-                    ? `Ver e-book por ${formatPrice(recipe.mostrar_ebook.preco)}`
-                    : 'Ver e-book'}
-                </LinkButton>
-              </div>
-            )}
-          </div>
-        </Content.Section>
+      <div className="flex flex-col gap-lg md:gap-xl">
+        <RecipeHeader recipe={recipe} summary={summary} />
 
-        {images.length > 0 && (
-          <Content.Section variant="tight">
-            <RecipeImages images={images} />
-          </Content.Section>
-        )}
-
-        <Content.Section variant="content">
-          <span id="receita" className="block scroll-mt-28" />
-          {isExclusiveRecipe && recipe.mostrar_ebook ? (
-            <ExclusiveRecipePreview
-              instructions={exclusiveInstructions}
-              ebook={recipe.mostrar_ebook}
-              recipeName={recipe.nome}
-            />
-          ) : (
-            <Markdown compiledSource={receitaCompiledSource} />
-          )}
-        </Content.Section>
-
-        {!isExclusiveRecipe && (
-          <Content.Section variant="tight">
-            <RecipeShare recipe={recipe} />
-          </Content.Section>
-        )}
-
-        {!isExclusiveRecipe && (
-          <Content.Section variant="loose">
-            <EmailSubscription />
-          </Content.Section>
+        {isExclusiveRecipe && recipe.mostrar_ebook ? (
+          <ExclusiveRecipePreview
+            instructions={exclusiveInstructions}
+            ebook={recipe.mostrar_ebook}
+            recipeName={recipe.nome}
+          />
+        ) : (
+          <RecipeInstructions
+            ingredientsSource={ingredientsSource}
+            stepsSource={stepsSource}
+          />
         )}
 
         {!isExclusiveRecipe && recommendedEbook && (
-          <Content.Section variant="loose">
-            <div>
-              <h2 className="text-2xl md:text-3xl font-playfair text-text-strong mb-sm">
-                Para você que ama cozinhar
-              </h2>
-              <p className="text-text-light mb-md leading-relaxed">
-                Um e-book especialmente selecionado para complementar sua
-                experiência com{' '}
-                <strong className="text-text-dark">{recipe.nome}</strong>!
-              </p>
-              <EbookCard ebook={recommendedEbook} variant="featured" priority />
-            </div>
-          </Content.Section>
+          <RecipeEbookOffer
+            ebook={recommendedEbook}
+            exclusiveRecipes={ebookRecipes}
+          />
         )}
 
         {!isExclusiveRecipe && similarRecipes.length > 0 && (
-          <Content.Section variant="loose">
-            <div>
-              <h2 className="text-2xl md:text-3xl font-playfair text-text-strong mb-sm">
-                Confira também
-              </h2>
-              <RecipesList recipes={similarRecipes} />
-            </div>
-          </Content.Section>
+          <section>
+            <h2>Confira também</h2>
+            <RecipesList
+              recipes={similarRecipes}
+              variant="compact"
+              desktopColumns={4}
+            />
+          </section>
         )}
-      </Content>
+
+        {!isExclusiveRecipe && <RecipeShare recipe={recipe} />}
+
+        <footer className="space-y-sm">
+          <RecipeByline
+            author={letsNome}
+            publishedAt={recipe.createdAt}
+            updatedAt={recipe.updatedAt}
+          />
+          {recipe.categorias && recipe.categorias.length > 0 && (
+            <div className="flex flex-wrap gap-xs">
+              {recipe.categorias.map((categoria) => (
+                <CategoryTag
+                  key={categoria.slug}
+                  nome={categoria.nome}
+                  slug={categoria.slug}
+                />
+              ))}
+            </div>
+          )}
+          <RecipeInstagramLinks instagram_posts={recipe.instagram_posts} />
+        </footer>
+      </div>
     </>
   );
 }
 
-// O e-book já aparece no conteúdo, e um segundo disputaria a atenção com ele
-RecipePage.asideSections = { featuredEbook: false };
+// A largura toda é da receita: os ingredientes ocupam o lugar do aside
+RecipePage.asideSections = false as const;
 
 export const getStaticPaths: GetStaticPaths = async () => {
   try {
@@ -248,6 +171,16 @@ export const getStaticPaths: GetStaticPaths = async () => {
   } catch {
     return { paths: [], fallback: 'blocking' };
   }
+};
+
+const compileRecipe = async (source: string, remarkPlugins: Pluggable[]) => {
+  const result = await serialize({
+    source: source ?? '',
+    options: { mdxOptions: { remarkPlugins } },
+  });
+
+  if ('error' in result) throw result.error;
+  return result.compiledSource;
 };
 
 export const getStaticProps: GetStaticProps<Props> = async ({ params }) => {
@@ -273,18 +206,34 @@ export const getStaticProps: GetStaticProps<Props> = async ({ params }) => {
     similarRecipesResult,
     recommendedEbookResult,
     asideDataResult,
-    receitaSerializeResult,
+    ingredientsSource,
+    stepsSource,
   ] = await Promise.allSettled([
     getLetsCozinhaLets(),
     getRecipeSchema(recipe),
     isExclusive ? [] : searchSimilarRecipes({ recipe }),
     isExclusive ? null : getRecommendedEbook(recipe),
     getAsideData(),
-    serialize({
-      source: isExclusive ? '' : (recipe.receita ?? ''),
-      options: { mdxOptions: { remarkPlugins: [remarkRecipeSteps] } },
-    }),
+    isExclusive || ingredients.length === 0
+      ? ''
+      : compileRecipe(recipe.receita, [[remarkIngredients, { keep: 'only' }]]),
+    isExclusive
+      ? ''
+      : compileRecipe(recipe.receita, [
+          ...(ingredients.length === 0
+            ? []
+            : [[remarkIngredients, { keep: 'without' }] as Pluggable]),
+          remarkRecipeSteps,
+        ]),
   ]);
+
+  const ebookRecipes =
+    recommendedEbookResult.status === 'fulfilled' &&
+    recommendedEbookResult.value
+      ? await getExclusiveRecipeNames(recommendedEbookResult.value).catch(
+          () => []
+        )
+      : [];
 
   // O Next.js rejeita `undefined` em props; o round-trip por JSON o remove
   const recipeSchema =
@@ -327,13 +276,12 @@ export const getStaticProps: GetStaticProps<Props> = async ({ params }) => {
         recommendedEbookResult.value
           ? pickEbookForCard(recommendedEbookResult.value)
           : null,
+      ebookRecipes,
       exclusiveInstructions: isExclusive ? steps : [],
       asideData,
-      receitaCompiledSource:
-        receitaSerializeResult.status === 'fulfilled' &&
-        'compiledSource' in receitaSerializeResult.value
-          ? receitaSerializeResult.value.compiledSource
-          : '',
+      ingredientsSource:
+        ingredientsSource.status === 'fulfilled' ? ingredientsSource.value : '',
+      stepsSource: stepsSource.status === 'fulfilled' ? stepsSource.value : '',
     },
     revalidate: 3600,
   };

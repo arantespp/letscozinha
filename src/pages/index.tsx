@@ -23,6 +23,7 @@ import {
 } from 'src/cms/ebooks';
 import { CookingCTA } from 'src/components/CookingCTA';
 import { LinkButton } from 'src/components/LinkButton';
+import { sortEbooksBySeason } from 'src/methods/sortEbooksBySeason';
 import { getPageTitle } from 'src/methods/getPageTitle';
 import {
   getAsideData,
@@ -289,7 +290,9 @@ export const getStaticProps: GetStaticProps<Props> = async () => {
       ? allEbooksResult.value.allEbooks
       : [];
 
-  const featuredEbooks = allEbooks.slice(0, 3).map(pickEbookForCard);
+  const featuredEbooks = sortEbooksBySeason(allEbooks, new Date())
+    .slice(0, 3)
+    .map(pickEbookForCard);
 
   const mostVisitedPages =
     mostVisitedPagesResult.status === 'fulfilled'
