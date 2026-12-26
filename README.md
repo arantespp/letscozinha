@@ -65,7 +65,7 @@ A chave do naturali usa a política `Read only` mais uma com `embeddings:CreateE
 src/
 ├── pages/                # Pages Router
 │   ├── _app.tsx          # Layout: header, aside e footer
-│   ├── api/              # Rotas internas (subscribe, revalidate, content-changed, feed, og)
+│   ├── api/              # Rotas internas (subscribe, revalidate, content-changed, feed)
 │   ├── receitas/         # Lista e página de receita
 │   ├── categorias/       # Lista e página de categoria
 │   └── ebooks/           # Catálogo e página de vendas
