@@ -43,13 +43,8 @@ pnpm dev        # http://localhost:3000
 
 | Variável              | Descrição                                            |
 | --------------------- | ---------------------------------------------------- |
-| `CMS_URL`             | URL do Strapi, usada com `CMS_PROVIDER=strapi`       |
-| `CMS_TOKEN`           | Token de API do Strapi                               |
-| `CMS_PROVIDER`        | Vazio lê o conteúdo do naturali; `strapi`, do Strapi |
 | `NATURALI_PROJECT_ID` | Projeto do naturali com o conteúdo                   |
 | `NATURALI_API_KEY`    | Chave de API desse projeto                           |
-| `MEILISEARCH_HOST`    | Host do Meilisearch (busca de receitas e e-books)    |
-| `MEILISEARCH_API_KEY` | Chave de API do Meilisearch                          |
 | `LETS_COZINHA_API_KEY`| Chave para rotas internas de API (ex.: revalidação)  |
 | `GA4_PROPERTY_ID`     | Propriedade do Google Analytics 4                    |
 | `GOOGLE_SERVICE_KEY`  | Credencial de service account do Google              |
@@ -62,9 +57,7 @@ A chave do naturali usa a política `Read only` mais uma com `embeddings:CreateE
 - **Tailwind CSS** com tema centralizado (design tokens em `globals.css`)
 - **naturali** - CMS (`src/cms/naturali.ts`): cada conteúdo é um documento em `/receitas`, `/categorias`, `/ebooks` ou `/paginas`, com o corpo em Markdown e os campos em `metadata`; a busca e as recomendações também saem dele
   - **Busca** (`src/cms/recipeSearch.ts`): "sem X" exclui receitas que citam o ingrediente; glúten, lactose, ovo e outros alergênicos exigem que a receita declare que não os tem; "jantar", "leve" e "dias frios" usam as categorias, então uma receita mal categorizada não aparece nelas; resultados pouco parecidos são cortados
-- **Strapi** - fonte de reserva, com o conteúdo congelado, ativada por `CMS_PROVIDER=strapi`
 - **MCP de admin** - cadastro de receitas no naturali pelo Claude (`cms-admin/`, descrito abaixo)
-- **Meilisearch** - busca de receitas e e-books com busca semântica (embedders OpenAI)
 - **Listmonk** - newsletter, via rota interna `/api/subscribe`
 - **Layout compartilhado** - `_app.tsx` renderiza header, footer e o `LayoutAside` quando a página retorna `asideData` em `getStaticProps`
 
@@ -76,7 +69,7 @@ src/
 │   ├── receitas/         # Lista e página de receita
 │   ├── categorias/       # Lista e página de categoria
 │   └── ebooks/           # Catálogo e página de vendas
-├── cms/                  # Acesso ao Strapi, naturali e Meilisearch
+├── cms/                  # Acesso ao conteúdo no naturali
 ├── components/           # Componentes reutilizáveis
 └── methods/              # Helpers compartilhados
 cms-admin/                # MCP de admin: função e template do naturali

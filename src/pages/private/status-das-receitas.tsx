@@ -31,7 +31,7 @@ type RecipeWithStatus = {
   nome: string;
   slug: string;
   status: RecipeStatus;
-  cmsUrl: string;
+  url: string;
   isComplete: boolean;
 };
 
@@ -46,7 +46,7 @@ type CategoryWithStatus = {
   nome: string;
   slug: string;
   status: CategoryStatus;
-  cmsUrl: string;
+  url: string;
   isComplete: boolean;
 };
 
@@ -162,7 +162,7 @@ export default function StatusDasReceitas({
                   {category.status.noRecipes ? '❌' : '✅'}
                 </td>
                 <td className="text-center">
-                  <a href={category.cmsUrl} target="_blank">
+                  <a href={category.url} target="_blank">
                     <LinkIcon />
                   </a>
                 </td>
@@ -212,7 +212,7 @@ export default function StatusDasReceitas({
                   {recipe.status.badSlug ? '❌' : '✅'}
                 </td>
                 <td className="text-center">
-                  <a href={recipe.cmsUrl} target="_blank">
+                  <a href={recipe.url} target="_blank">
                     <LinkIcon />
                   </a>
                 </td>
@@ -245,10 +245,10 @@ export const getServerSideProps: GetServerSideProps<Props> = async () => {
           noRecipe: !recipe.receita || recipe.receita.trim() === '',
         };
 
-        const cmsUrl = `${process.env.CMS_URL}/admin/content-manager/collection-types/api::lets-cozinha-receita.lets-cozinha-receita/${recipe.documentId}`;
+        const url = `/receitas/${recipe.slug}`;
         const isComplete = Object.values(status).every((v) => !v);
 
-        return { ...recipe, status, cmsUrl, isComplete };
+        return { ...recipe, status, url, isComplete };
       })
     )
   ).sort((a, b) => a.nome.localeCompare(b.nome));
@@ -280,9 +280,9 @@ export const getServerSideProps: GetServerSideProps<Props> = async () => {
       badSlug: checkIfBadSlug(category.slug),
       noRecipes: recipes.length === 0,
     };
-    const cmsUrl = `${process.env.CMS_URL}/admin/content-manager/collection-types/api::lets-cozinha-categoria.lets-cozinha-categoria/${category.documentId}`;
+    const url = `/categorias/${category.slug}`;
     const isComplete = Object.values(status).every((v) => !v);
-    return { ...category, status, cmsUrl, isComplete };
+    return { ...category, status, url, isComplete };
   });
 
   return {

@@ -1,7 +1,5 @@
 import { letsCozinhaLets } from './fixtures/letsCozinhaLets';
 
-jest.mock('meilisearch');
-
 jest.mock('../../src/cms/recipes.ts');
 
 const mockLetsCozinhaLets = letsCozinhaLets;
