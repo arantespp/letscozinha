@@ -28,8 +28,9 @@ import { getPageTitle } from 'src/methods/getPageTitle';
 import { getAsideData, type AsideData } from 'src/methods/getAsideData';
 import type { WebSite } from 'schema-dts';
 
-/** A seção de receitas populares só aparece completa */
-const MOST_VISITED_COUNT = 6;
+/** Com menos receitas que isso, a seção de receitas populares não aparece */
+const MOST_VISITED_MIN = 3;
+const MOST_VISITED_MAX = 6;
 
 /** E-books da seção "E-books da Lets", além do que está no hero */
 const FEATURED_EBOOKS_COUNT = 3;
@@ -210,7 +211,7 @@ export default function Home({
           </section>
         )}
 
-        {mostVisitedRecipes.length === MOST_VISITED_COUNT && (
+        {mostVisitedRecipes.length >= MOST_VISITED_MIN && (
           <section>
             <div className="flex justify-between items-center mb-md">
               <h2 className="text-2xl md:text-3xl mb-0">Receitas Populares</h2>
@@ -284,7 +285,7 @@ export const getStaticProps: GetStaticProps<Props> = async () => {
       (a, b) =>
         mostVisitedSlugs.indexOf(a.slug) - mostVisitedSlugs.indexOf(b.slug)
     )
-    .slice(0, MOST_VISITED_COUNT);
+    .slice(0, MOST_VISITED_MAX);
 
   const asideData =
     asideDataResult.status === 'fulfilled'
