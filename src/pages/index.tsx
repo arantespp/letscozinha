@@ -14,32 +14,32 @@ import {
   type RecipeForCard,
 } from 'src/methods/publicContent';
 import { getRevalidate } from 'src/methods/pageFailure';
-import { CategoriesList } from 'src/components/CategoriesList';
 import { EbookCard } from 'src/components/EbookCard';
 import {
   getAllEbooks,
   pickEbookForCard,
   type EbookForCard,
 } from 'src/cms/ebooks';
-import { CookingCTA } from 'src/components/CookingCTA';
+import { EbooksCTA } from 'src/components/EbooksCTA';
 import { LinkButton } from 'src/components/LinkButton';
 import { sortEbooksBySeason } from 'src/methods/sortEbooksBySeason';
+import { formatPrice } from 'src/methods/formatPrice';
 import { getPageTitle } from 'src/methods/getPageTitle';
-import {
-  getAsideData,
-  type AsideData,
-  type CategoryWithCount,
-} from 'src/methods/getAsideData';
+import { getAsideData, type AsideData } from 'src/methods/getAsideData';
 import type { WebSite } from 'schema-dts';
 
-/** A seção de receitas populares só aparece completa */
-const MOST_VISITED_COUNT = 6;
+/** Com menos receitas que isso, a seção de receitas populares não aparece */
+const MOST_VISITED_MIN = 3;
+const MOST_VISITED_MAX = 6;
+
+/** E-books da seção "E-books da Lets", além do que está no hero */
+const FEATURED_EBOOKS_COUNT = 3;
 
 type Props = {
   favoriteRecipes: RecipeForCard[];
   mostVisitedRecipes: RecipeForCard[];
+  heroEbook: EbookForCard | null;
   featuredEbooks: EbookForCard[];
-  categoriesWithCounts: CategoryWithCount[];
   letsProfileImageUrl: string | null;
   asideData: AsideData;
 };
@@ -47,11 +47,10 @@ type Props = {
 export default function Home({
   favoriteRecipes,
   mostVisitedRecipes,
+  heroEbook,
   featuredEbooks,
-  categoriesWithCounts,
   letsProfileImageUrl,
 }: Props) {
-  const heroEbook = featuredEbooks[0] ?? null;
   const websiteSchema: WebSite = {
     '@type': 'WebSite',
     url: BASE_URL,
@@ -59,13 +58,6 @@ export default function Home({
     inLanguage: 'pt-BR',
     publisher: { '@id': `${BASE_URL}/#organization` },
   };
-
-  const formattedPrice = heroEbook?.preco
-    ? new Intl.NumberFormat('pt-BR', {
-        style: 'currency',
-        currency: 'BRL',
-      }).format(heroEbook.preco)
-    : null;
 
   return (
     <>
@@ -100,9 +92,7 @@ export default function Home({
 
       <JsonLd schema={websiteSchema} />
 
-      {!heroEbook && (
-        <h1 className="sr-only">Receitas deliciosas para todas as ocasiões</h1>
-      )}
+      <h1 className="sr-only">Receitas deliciosas para todas as ocasiões</h1>
 
       {/* Hero - apenas na home */}
       {heroEbook && (
@@ -110,29 +100,27 @@ export default function Home({
           <div className="container mx-auto py-lg md:py-xl">
             <div className="grid md:grid-cols-2 gap-lg md:gap-xl items-center">
               <div className="flex flex-col gap-lg">
-                <div className="space-y-md">
-                  <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold font-heading text-text-dark leading-tight">
-                    Transforme sua
-                    <span className="text-primary block">Cozinha em Arte</span>
-                  </h1>
-                  <p className="text-lg md:text-xl text-text-dark/80 leading-relaxed">
-                    Descubra receitas exclusivas que vão revolucionar sua forma
-                    de cozinhar.
-                  </p>
-                </div>
                 <div className="space-y-sm">
-                  <h2 className="text-2xl md:text-3xl font-heading text-text-dark leading-tight mb-0">
+                  <p className="text-sm font-semibold uppercase tracking-wide text-text-light mb-0">
+                    E-book da Lets
+                  </p>
+                  <h2 className="text-4xl lg:text-5xl font-bold font-heading text-text-dark leading-tight mb-0">
                     {heroEbook.titulo}
                   </h2>
                   {heroEbook.subtitulo && (
-                    <p className="text-base md:text-lg text-text-light">
+                    <p className="text-lg md:text-xl text-text-dark/80">
                       {heroEbook.subtitulo}
                     </p>
                   )}
-                  {formattedPrice && (
+                  {heroEbook.meta_descricao && (
+                    <p className="text-base text-text-light leading-relaxed">
+                      {heroEbook.meta_descricao}
+                    </p>
+                  )}
+                  {heroEbook.preco && (
                     <p className="text-text-dark mb-0">
                       <span className="text-2xl font-bold">
-                        {formattedPrice}
+                        {formatPrice(heroEbook.preco)}
                       </span>
                       <span className="text-sm text-text-light ml-2">
                         PDF Digital
@@ -196,29 +184,6 @@ export default function Home({
           </section>
         )}
 
-        <CookingCTA imageUrl={letsProfileImageUrl ?? undefined} />
-
-        {categoriesWithCounts.length > 0 && (
-          <section>
-            <div className="flex justify-between items-center mb-md">
-              <h2 className="text-2xl md:text-3xl mb-0">
-                Categorias Populares
-              </h2>
-              <Link
-                href="/categorias"
-                className="text-secondary font-medium hover:underline"
-              >
-                Ver todas
-              </Link>
-            </div>
-            <CategoriesList
-              displayStyle="featured"
-              limit={6}
-              categories={categoriesWithCounts}
-            />
-          </section>
-        )}
-
         {featuredEbooks.length > 0 && (
           <section>
             <div className="flex justify-between items-center mb-md">
@@ -246,7 +211,7 @@ export default function Home({
           </section>
         )}
 
-        {mostVisitedRecipes.length === MOST_VISITED_COUNT && (
+        {mostVisitedRecipes.length >= MOST_VISITED_MIN && (
           <section>
             <div className="flex justify-between items-center mb-md">
               <h2 className="text-2xl md:text-3xl mb-0">Receitas Populares</h2>
@@ -263,6 +228,8 @@ export default function Home({
             <RecipesList recipes={mostVisitedRecipes} variant="compact" />
           </section>
         )}
+
+        <EbooksCTA imageUrl={letsProfileImageUrl ?? undefined} />
       </div>
     </>
   );
@@ -293,9 +260,11 @@ export const getStaticProps: GetStaticProps<Props> = async () => {
       ? allEbooksResult.value.allEbooks
       : [];
 
-  const featuredEbooks = sortEbooksBySeason(allEbooks, new Date())
-    .slice(0, 3)
-    .map(pickEbookForCard);
+  const [heroEbook = null, ...otherEbooks] = sortEbooksBySeason(
+    allEbooks,
+    new Date()
+  ).map(pickEbookForCard);
+  const featuredEbooks = otherEbooks.slice(0, FEATURED_EBOOKS_COUNT);
 
   const mostVisitedSlugs =
     mostVisitedSlugsResult.status === 'fulfilled'
@@ -316,7 +285,7 @@ export const getStaticProps: GetStaticProps<Props> = async () => {
       (a, b) =>
         mostVisitedSlugs.indexOf(a.slug) - mostVisitedSlugs.indexOf(b.slug)
     )
-    .slice(0, MOST_VISITED_COUNT);
+    .slice(0, MOST_VISITED_MAX);
 
   const asideData =
     asideDataResult.status === 'fulfilled'
@@ -332,8 +301,8 @@ export const getStaticProps: GetStaticProps<Props> = async () => {
     props: {
       favoriteRecipes,
       mostVisitedRecipes,
+      heroEbook,
       featuredEbooks,
-      categoriesWithCounts: asideData.categoriesWithCounts,
       letsProfileImageUrl: asideData.letsProfile?.imagem?.url ?? null,
       asideData,
     },

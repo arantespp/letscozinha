@@ -2,38 +2,35 @@ import { LinkButton } from './LinkButton';
 import Image from 'next/image';
 import Link from 'next/link';
 
-type CookingCTAProps = {
+type EbooksCTAProps = {
+  /** Foto da Lets; sem ela, só o texto aparece */
   imageUrl?: string;
 };
 
-export function CookingCTA({ imageUrl }: CookingCTAProps) {
+/**
+ * Chamada final da home, que leva à lista de e-books (Peak-End Rule).
+ *
+ * @example
+ * <EbooksCTA imageUrl={letsProfileImageUrl} />
+ */
+export function EbooksCTA({ imageUrl }: EbooksCTAProps) {
   return (
     <section className="my-lg md:my-xl overflow-hidden md:px-0">
       <div className="bg-gradient-to-r from-primary/20 to-accent/20 rounded-xl p-md md:p-xl relative">
         <div className="grid md:grid-cols-2 gap-lg md:gap-xl items-center">
           <div className="flex flex-col gap-md text-center md:text-left">
             <h2 className="text-2xl md:text-3xl lg:text-4xl font-bold mb-0">
-              Desperte o Chef que Há em Você
+              Leve as Receitas da Lets para a sua Cozinha
             </h2>
             <p className="text-base md:text-lg">
-              Explore nossa coleção de receitas deliciosas e transforme sua
-              cozinha em um espaço de criatividade e sabor.
+              Conheça todos os e-books em PDF e escolha o que combina com você.
             </p>
-            {/* Botões em coluna no mobile (largura total, toque fácil) */}
-            <div className="flex flex-col sm:flex-row gap-sm justify-center md:justify-start">
-              <LinkButton
-                href="/receitas"
-                className="bg-primary hover:bg-primary/80 text-text-dark font-medium transition-colors min-h-[44px] w-full sm:w-auto"
-              >
-                Explorar Receitas
-              </LinkButton>
-              <LinkButton
-                href="/conheca-a-lets"
-                className="bg-transparent border border-primary text-text-dark hover:bg-primary/10 transition-colors min-h-[44px] w-full sm:w-auto"
-              >
-                Sobre a Lets
-              </LinkButton>
-            </div>
+            <LinkButton
+              href="/ebooks"
+              className="font-semibold text-lg px-md sm:px-xl py-md min-h-[44px] w-full sm:w-auto sm:self-center md:self-start"
+            >
+              Ver todos os e-books
+            </LinkButton>
           </div>
 
           {imageUrl && (
