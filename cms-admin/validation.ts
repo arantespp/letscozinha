@@ -45,6 +45,22 @@ export const getTextProblems = async (receita: string): Promise<string[]> => {
   ];
 };
 
+/** O que não impede a publicação, mas a pessoa deve conferir ao validar. */
+export const getWarnings = async (doc: Doc): Promise<string[]> => {
+  const { metadata } = doc;
+  const { recipeYield } = await parseRecipe(getDocumentBody(doc.content));
+
+  return [
+    ...(metadata.tempo_preparo_min === undefined
+      ? ['Sem tempo de preparo.']
+      : []),
+    ...(metadata.tempo_cozimento_min === undefined
+      ? ['Sem tempo de cozimento.']
+      : []),
+    ...(metadata.rendimento || recipeYield ? [] : ['Sem rendimento.']),
+  ];
+};
+
 /** O que falta para a receita ir ao ar. */
 export const getPublishProblems = async (doc: Doc): Promise<string[]> => {
   const { metadata } = doc;

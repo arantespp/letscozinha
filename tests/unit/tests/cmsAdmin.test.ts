@@ -200,6 +200,50 @@ describe('MCP de admin', () => {
     ).toMatchObject(times);
   });
 
+  test('a validação sai da lista de pendentes e cai quando a receita muda', async () => {
+    const { call, docs } = createProject();
+    const slug = 'pudim';
+    const pending = () => call('listar-receitas', { validada: false });
+    const doc = docs.at(-1)!;
+
+    expect(await pending()).toMatchObject({ total: 1 });
+    const { conferir } = await call('ler-receita', { slug });
+    expect(conferir.join()).toMatch(/preparo.*cozimento.*rendimento/i);
+
+    const validated = await call('validar-receita', { slug });
+    expect(validated).toMatchObject({ validada: true });
+    expect(validated).not.toHaveProperty('conferir');
+    // A página mostra essa data, e o conteúdo não mudou
+    expect(doc.metadata.atualizado_em).toBeUndefined();
+    expect(await pending()).toMatchObject({ total: 0 });
+    expect(await call('listar-receitas', { validada: true })).toMatchObject({
+      total: 1,
+    });
+
+    const same = { slug, receita: `${TEXT}\n`, keywords: 'pudim' };
+    expect(await call('atualizar-receita', same)).toMatchObject({
+      validada: true,
+    });
+    expect(
+      await call('atualizar-receita', { slug, tempo_preparo_min: 10 })
+    ).toMatchObject({ validada: false });
+
+    await call('validar-receita', { slug });
+    expect(
+      await call('validar-receita', { slug, validada: false })
+    ).toMatchObject({ validada: false });
+  });
+
+  test('não valida receita com problema', async () => {
+    const { call, docs } = createProject();
+    docs.at(-1)!.content = 'Bata os ovos.';
+    await expect(call('validar-receita', { slug: 'pudim' })).rejects.toThrow(
+      'Ingredientes'
+    );
+    const { conferir } = await call('ler-receita', { slug: 'pudim' });
+    expect(conferir.join()).toContain('Ingredientes');
+  });
+
   test('despublicar e publicar de novo mantém a data da receita', async () => {
     const { call, docs } = createProject();
     await call('despublicar-receita', { slug: 'pudim' });
