@@ -37,8 +37,14 @@ export const getPeriod = (dias = 30, now = new Date()): Period => {
   };
 };
 
+/** Dia em São Paulo (UTC-3). A função roda sem `pt-BR`, só com o formato americano. */
 const formatDate = (date: Date) =>
-  date.toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo' });
+  new Date(date.getTime() - 3 * HOUR_MS)
+    .toISOString()
+    .slice(0, 10)
+    .split('-')
+    .reverse()
+    .join('/');
 
 export const describePeriod = ({
   since,

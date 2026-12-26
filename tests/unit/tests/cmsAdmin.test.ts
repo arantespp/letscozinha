@@ -367,6 +367,7 @@ describe('desempenho do site', () => {
     jest.useFakeTimers({ now: new Date('2027-03-31T12:20:00Z') });
   });
   afterEach(() => {
+    jest.restoreAllMocks();
     jest.useRealTimers();
   });
 
@@ -413,13 +414,18 @@ describe('desempenho do site', () => {
   });
 
   test('não compara com dias em que o site não media', async () => {
-    jest.setSystemTime(new Date('2027-01-05T12:00:00Z'));
+    jest.setSystemTime(new Date('2027-01-05T02:00:00Z'));
+    // O naturali não tem os formatos de data de pt-BR
+    jest
+      .spyOn(Date.prototype, 'toLocaleDateString')
+      .mockReturnValue('1/4/2027');
     const { call, queries, vercel } = createProject();
     vercel.answer = ({ by }) =>
       by === 'environment' ? [{ pageviews: 1, visitors: 1, count: 1 }] : [];
 
     const result = await call('ver-desempenho', { consulta_id });
     expect(result.aviso).toContain('26/12/2026');
+    expect(result.periodo).toEqual({ de: '26/12/2026', ate: '04/01/2027' });
     expect(result.visitas).toEqual({ total: 1 });
     expect(new Set(queries.map(({ since }) => since))).toEqual(
       new Set(['2026-12-26T03:00:00.000Z'])
