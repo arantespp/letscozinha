@@ -61,6 +61,7 @@ A chave do naturali usa a política `Read only` mais uma com `embeddings:CreateE
 - **Next.js (Pages Router)** com **React** e **TypeScript**
 - **Tailwind CSS** com tema centralizado (design tokens em `globals.css`)
 - **naturali** - CMS (`src/cms/naturali.ts`): cada conteúdo é um documento em `/receitas`, `/categorias`, `/ebooks` ou `/paginas`, com o corpo em Markdown e os campos em `metadata`; a busca e as recomendações também saem dele
+  - **Busca** (`src/cms/recipeSearch.ts`): "sem X" exclui receitas que citam o ingrediente; glúten, lactose, ovo e outros alergênicos exigem que a receita declare que não os tem; "jantar", "leve" e "dias frios" usam as categorias, então uma receita mal categorizada não aparece nelas; resultados pouco parecidos são cortados
 - **Strapi** - fonte de reserva, com o conteúdo congelado, ativada por `CMS_PROVIDER=strapi`
 - **MCP de admin** - cadastro de receitas no naturali pelo Claude (`cms-admin/`, descrito abaixo)
 - **Meilisearch** - busca de receitas e e-books com busca semântica (embedders OpenAI)
