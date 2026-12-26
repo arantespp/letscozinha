@@ -16,6 +16,8 @@ export type CMSCategoriesResponse = CMSDataArrayResponse<CategoryAttributes>;
 
 export type Category = CMSData<CategoryAttributes>;
 
+export type CategoryForCard = Omit<Category, 'descricao'>;
+
 export const getCategories = async ({
   page = 1,
 }: {
@@ -56,6 +58,13 @@ export const getAllCategories = async () => {
   }
 
   return { allCategories };
+};
+
+/** Categorias para cards e listas, que não usam `descricao`. */
+export const getCategoriesForCard = async (): Promise<CategoryForCard[]> => {
+  if (naturali.USE_NATURALI) return naturali.getCategoriesForCard();
+
+  return (await getAllCategories()).allCategories;
 };
 
 export const getCategory = async ({

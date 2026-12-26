@@ -1,14 +1,15 @@
 import Head from 'next/head';
 import type { GetStaticProps } from 'next';
-import {
-  CategoriesList,
-  type CategoryWithCount,
-} from 'src/components/CategoriesList';
+import { CategoriesList } from 'src/components/CategoriesList';
 import { getPageTitle } from 'src/methods/getPageTitle';
 import { MarkdownAlternate } from 'src/components/MarkdownAlternate';
 import { getRevalidate } from 'src/methods/pageFailure';
 import { getUrl } from 'src/methods/getUrl';
-import { getAsideData, type AsideData } from 'src/methods/getAsideData';
+import {
+  getAsideData,
+  type AsideData,
+  type CategoryWithCount,
+} from 'src/methods/getAsideData';
 
 type Props = {
   categoriesWithCounts: CategoryWithCount[];

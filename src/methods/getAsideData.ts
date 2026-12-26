@@ -1,9 +1,9 @@
-import { getAllCategories, type Category } from 'src/cms/categories';
+import { getCategoriesForCard, type CategoryForCard } from 'src/cms/categories';
 import { getLetsCozinha, getLetsCozinhaLets } from 'src/cms/singleTypes';
 import { getRecipes } from 'src/cms/recipes';
 import { pickEbookForCard, type EbookForCard } from 'src/cms/ebooks';
 
-export type CategoryWithCount = Category & { recipeCount: number };
+export type CategoryWithCount = CategoryForCard & { recipeCount: number };
 
 export type AsideData = {
   featuredEbook: EbookForCard | null;
@@ -17,7 +17,7 @@ export type AsideData = {
 };
 
 async function getCategoriesWithCounts(): Promise<CategoryWithCount[]> {
-  const { allCategories } = await getAllCategories();
+  const allCategories = await getCategoriesForCard();
 
   const results = await Promise.all(
     allCategories.map(async (category) => {

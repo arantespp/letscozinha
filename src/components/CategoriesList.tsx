@@ -1,9 +1,7 @@
 import { CategoryTag } from 'src/components/CategoryTag';
-import { type Category } from 'src/cms/categories';
+import type { CategoryWithCount } from 'src/methods/getAsideData';
 import Link from 'next/link';
 import Image from 'next/image';
-
-export type CategoryWithCount = Category & { recipeCount: number };
 
 const formatRecipeCount = (count: number) =>
   `${count} ${count === 1 ? 'receita' : 'receitas'}`;
