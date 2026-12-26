@@ -311,6 +311,16 @@ export const getAllSimplifiedRecipes = async () => {
   return { allSimplifiedRecipes };
 };
 
+const byName = (a: Category, b: Category) =>
+  a.nome.localeCompare(b.nome, 'pt-BR');
+
+/** Sem `descricao`, que é o corpo e custa uma requisição por categoria. */
+export const getCategoriesForCard = async () => {
+  const docs = inDir(await getDocs(), '/categorias');
+
+  return docs.map((doc) => toCategory(doc)).sort(byName);
+};
+
 export const getAllCategories = async () => {
   const docs = inDir(await getDocs(), '/categorias');
   const allCategories = await Promise.all(
@@ -318,9 +328,7 @@ export const getAllCategories = async () => {
   );
 
   return {
-    allCategories: allCategories.sort((a, b) =>
-      a.nome.localeCompare(b.nome, 'pt-BR')
-    ),
+    allCategories: allCategories.sort(byName),
   };
 };
 
@@ -347,11 +355,13 @@ const findPage = async (slug: string) => {
 export const getHome = async () => {
   const doc = await findPage('home');
   const { receitas_favoritas = [], ebooks_favoritos = [] } = doc.metadata;
-  const [{ data: recipes }, { allEbooks }, descricao] = await Promise.all([
+  const [{ data: recipes }, descricao, docs] = await Promise.all([
     getRecipes({ slugs: receitas_favoritas, page: 1, pageSize: 100 }),
-    getAllEbooks(),
     getBody(doc),
+    getDocs(),
   ]);
+  // Só viram cards, que não usam `pagina_website`: dispensa o corpo de cada um
+  const ebooks = inDir(docs, '/ebooks').map((ebook) => toEbook(ebook));
   const pick = <T extends { slug: string }>(items: T[], slugs: string[]) =>
     slugs.flatMap((slug) => items.filter((item) => item.slug === slug));
 
@@ -363,7 +373,7 @@ export const getHome = async () => {
     receitas_favoritas_titulo: '',
     receitas_favoritas: pick(recipes, receitas_favoritas),
     ebooks_favoritos_titulo: '',
-    ebooks_favoritos: pick(allEbooks, ebooks_favoritos),
+    ebooks_favoritos: pick(ebooks, ebooks_favoritos),
   };
 };
 

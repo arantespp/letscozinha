@@ -14,10 +14,7 @@ import {
   type RecipeForCard,
 } from 'src/methods/publicContent';
 import { getRevalidate } from 'src/methods/pageFailure';
-import {
-  CategoriesList,
-  type CategoryWithCount,
-} from 'src/components/CategoriesList';
+import { CategoriesList } from 'src/components/CategoriesList';
 import { EbookCard } from 'src/components/EbookCard';
 import {
   getAllEbooks,
@@ -27,7 +24,11 @@ import {
 import { CookingCTA } from 'src/components/CookingCTA';
 import { LinkButton } from 'src/components/LinkButton';
 import { getPageTitle } from 'src/methods/getPageTitle';
-import { getAsideData, type AsideData } from 'src/methods/getAsideData';
+import {
+  getAsideData,
+  type AsideData,
+  type CategoryWithCount,
+} from 'src/methods/getAsideData';
 import type { WebSite } from 'schema-dts';
 
 type Props = {
