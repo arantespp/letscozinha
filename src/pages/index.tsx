@@ -7,7 +7,7 @@ import { BASE_URL, WEBSITE_NAME } from 'src/constants';
 import { JsonLd } from 'src/components/JsonLd';
 import { RecipesList } from 'src/components/RecipesList';
 import { getLetsCozinha } from 'src/cms/singleTypes';
-import { getMostVisitedPages } from 'src/ga4/getMostVisitedPages';
+import { getMostVisitedRecipeSlugs } from 'src/methods/getMostVisitedRecipeSlugs';
 import { getRecipes } from 'src/cms/recipes';
 import {
   pickRecipeForCard,
@@ -31,6 +31,9 @@ import {
   type CategoryWithCount,
 } from 'src/methods/getAsideData';
 import type { WebSite } from 'schema-dts';
+
+/** A seção de receitas populares só aparece completa */
+const MOST_VISITED_COUNT = 6;
 
 type Props = {
   favoriteRecipes: RecipeForCard[];
@@ -243,7 +246,7 @@ export default function Home({
           </section>
         )}
 
-        {mostVisitedRecipes.length > 0 && (
+        {mostVisitedRecipes.length === MOST_VISITED_COUNT && (
           <section>
             <div className="flex justify-between items-center mb-md">
               <h2 className="text-2xl md:text-3xl mb-0">Receitas Populares</h2>
@@ -268,12 +271,12 @@ export default function Home({
 export const getStaticProps: GetStaticProps<Props> = async () => {
   const [
     letsCozinhaResult,
-    mostVisitedPagesResult,
+    mostVisitedSlugsResult,
     allEbooksResult,
     asideDataResult,
   ] = await Promise.allSettled([
     getLetsCozinha(),
-    getMostVisitedPages(),
+    getMostVisitedRecipeSlugs(),
     getAllEbooks(),
     getAsideData(),
   ]);
@@ -294,31 +297,26 @@ export const getStaticProps: GetStaticProps<Props> = async () => {
     .slice(0, 3)
     .map(pickEbookForCard);
 
-  const mostVisitedPages =
-    mostVisitedPagesResult.status === 'fulfilled'
-      ? mostVisitedPagesResult.value || []
+  const mostVisitedSlugs =
+    mostVisitedSlugsResult.status === 'fulfilled'
+      ? mostVisitedSlugsResult.value
       : [];
-
-  const mostVisitedSlug = mostVisitedPages
-    .filter((p) => p.path?.startsWith('/receitas/'))
-    .sort((a, b) => Number(b.views) - Number(a.views))
-    .map((p) => p.path?.replace('/receitas/', ''))
-    .filter(Boolean)
-    .slice(0, 6) as string[];
-
-  let mostVisitedRecipes: RecipeForCard[] = [];
-  if (mostVisitedSlug.length > 0) {
-    const result = await getRecipes({ slugs: mostVisitedSlug }).catch(() => ({
-      data: [],
-    }));
-    mostVisitedRecipes = result.data
-      .map(pickRecipeForCard)
-      .sort((a, b) =>
-        mostVisitedSlug.indexOf(a.slug) > mostVisitedSlug.indexOf(b.slug)
-          ? 1
-          : -1
-      );
-  }
+  const visitedRecipes =
+    mostVisitedSlugs.length > 0
+      ? await getRecipes({
+          slugs: mostVisitedSlugs,
+          pagination: { pageSize: mostVisitedSlugs.length },
+        }).catch(() => ({
+          data: [],
+        }))
+      : { data: [] };
+  const mostVisitedRecipes = visitedRecipes.data
+    .map(pickRecipeForCard)
+    .sort(
+      (a, b) =>
+        mostVisitedSlugs.indexOf(a.slug) - mostVisitedSlugs.indexOf(b.slug)
+    )
+    .slice(0, MOST_VISITED_COUNT);
 
   const asideData =
     asideDataResult.status === 'fulfilled'

@@ -41,13 +41,11 @@ pnpm dev        # http://localhost:3000
 
 ### Variáveis de Ambiente
 
-| Variável               | Descrição                                           |
-| ---------------------- | --------------------------------------------------- |
-| `NATURALI_PROJECT_ID`  | Projeto do naturali com o conteúdo                  |
-| `NATURALI_API_KEY`     | Chave de API desse projeto                          |
-| `LETS_COZINHA_API_KEY` | Chave para rotas internas de API (ex.: revalidação) |
-| `GA4_PROPERTY_ID`      | Propriedade do Google Analytics 4                   |
-| `GOOGLE_SERVICE_KEY`   | Credencial de service account do Google             |
+| Variável                 | Descrição                                                                                           |
+| ------------------------ | --------------------------------------------------------------------------------------------------- |
+| `NATURALI_PROJECT_ID`    | Projeto do naturali com o conteúdo                                                                  |
+| `NATURALI_API_KEY`       | Chave de API desse projeto                                                                          |
+| `VERCEL_ANALYTICS_TOKEN` | Opcional: token da Vercel, com acesso só ao time do site, para a seção "Receitas Populares" da home |
 
 A chave do naturali usa a política `Read only` mais uma com `embeddings:CreateEmbeddings`, exigida pela busca por significado.
 
@@ -65,7 +63,7 @@ A chave do naturali usa a política `Read only` mais uma com `embeddings:CreateE
 src/
 ├── pages/                # Pages Router
 │   ├── _app.tsx          # Layout: header, aside e footer
-│   ├── api/              # Rotas internas (subscribe, revalidate, content-changed, feed)
+│   ├── api/              # Rotas internas (subscribe, content-changed, feed)
 │   ├── receitas/         # Lista e página de receita
 │   ├── categorias/       # Lista e página de categoria
 │   └── ebooks/           # Catálogo e página de vendas
