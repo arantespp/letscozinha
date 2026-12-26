@@ -8,8 +8,10 @@ import {
 } from './api';
 import { decodeBase64, getJpegSize } from './jpeg';
 import {
+  getOpenSuggestions,
   getPublishProblems,
   getTextProblems,
+  getUrgency,
   getWarnings,
   toSlug,
 } from './validation';
@@ -45,6 +47,8 @@ type Input = RecipeFields & {
   categoria?: string;
   situacao?: 'publicada' | 'rascunho';
   validada?: boolean;
+  /** Slugs que a pessoa deixou para depois */
+  pular?: string[];
   limite?: number;
   quantidade?: number;
 };
@@ -92,6 +96,7 @@ const summarize = ({ title, metadata }: Doc) => ({
 const describe = async (doc: Doc) => {
   const { metadata } = doc;
   const problems = await getPublishProblems(doc);
+  const sugestoes = await getOpenSuggestions(doc);
 
   return {
     ...summarize(doc),
@@ -114,6 +119,7 @@ const describe = async (doc: Doc) => {
     ...(metadata.validada_em
       ? {}
       : { conferir: [...problems, ...(await getWarnings(doc))] }),
+    ...(sugestoes ? { sugestoes } : {}),
   };
 };
 
@@ -188,21 +194,36 @@ const save = async (
 ) => {
   const { naturali, project_id } = context;
   const title = changes.nome ?? doc.title;
-  const { mostrar_ebook, validada_em, ...rest } = {
+  const {
+    mostrar_ebook,
+    validada_em,
+    sugestoes: _,
+    ...rest
+  } = {
     ...doc.metadata,
     atualizado_em: new Date().toISOString(),
     ...changes.metadata,
   };
+  const receita = changes.receita ?? getDocumentBody(doc.content);
+  // Quem confere já resolveu as sugestões; antes disso, saem as aproveitadas
+  const sugestoes = validada_em
+    ? undefined
+    : await getOpenSuggestions({
+        ...doc,
+        content: receita,
+        metadata: { ...doc.metadata, ...changes.metadata },
+      });
   const metadata: Metadata = {
     ...rest,
     ...(mostrar_ebook ? { mostrar_ebook } : {}),
     ...(validada_em ? { validada_em } : {}),
+    ...(sugestoes ? { sugestoes } : {}),
   };
   const content = buildRecipeContent({
     nome: title,
     descricao: metadata.descricao ?? '',
     categorias: await getCategoryNames(context, metadata.categorias ?? []),
-    receita: changes.receita ?? getDocumentBody(doc.content),
+    receita,
   });
 
   const saved = await unwrap(
@@ -355,6 +376,26 @@ const actions = {
         ...(changesRecipe(doc, input) ? { validada_em: undefined } : {}),
       },
     });
+  },
+
+  'proxima-receita-para-conferir': async (context: Context, input: Input) => {
+    const recipes = await list(context, '/receitas');
+    const pending = recipes.filter(({ metadata }) => !metadata.validada_em);
+    const [next] = pending
+      .filter(({ metadata }) => !input.pular?.includes(metadata.slug))
+      .sort(
+        (a, b) =>
+          getUrgency(a) - getUrgency(b) ||
+          a.title.localeCompare(b.title, 'pt-BR')
+      );
+
+    return {
+      faltam: pending.length,
+      validadas: recipes.length - pending.length,
+      receita: next
+        ? await describe(await findRecipe(context, next.metadata.slug))
+        : null,
+    };
   },
 
   'validar-receita': async (context: Context, input: Input) => {
