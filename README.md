@@ -220,10 +220,11 @@ critério de desempate.
 
 **Objetivo**: Converter visitantes em compradores de e-books
 
-- **Hero**: E-book principal + headline impactante + CTA grande. O da época vem
+- **Hero**: E-book principal (título, promessa, preço e CTA grande). O da época vem
   primeiro, e o de outra época por último (`src/methods/sortEbooksBySeason.ts`)
-- **Content**: E-books em destaque (3-4 máximo - Choice Overload), newsletter
-  geral, receitas populares (prova social)
+- **Content**, nesta ordem: receitas favoritas, até 3 e-books além do que está no
+  hero (Choice Overload), receitas populares (prova social) e chamada final para
+  todos os e-books (Peak-End Rule)
 
 ### 2. **Receitas (`/receitas`)**
 
