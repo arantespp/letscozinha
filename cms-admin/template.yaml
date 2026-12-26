@@ -66,6 +66,9 @@ resources:
             enum:
               - publicada
               - rascunho
+          validada:
+            type: boolean
+            description: false traz só as que ainda não foram conferidas por uma pessoa.
           limite:
             type: integer
             minimum: 1
@@ -349,6 +352,37 @@ resources:
           ref_attr: Funcao.url
         auth:
           type: tool_assertion
+  ValidarReceita:
+    type: tool
+    properties:
+      name: validar-receita
+      type: http
+      description:
+        Marca que a pessoa conferiu a receita e ela está certa. Recusa, dizendo o que corrigir,
+        se o texto tiver problema. Use só quando a pessoa disser que está certa. Mudar o nome, o
+        texto, as categorias, os tempos ou o rendimento depois desfaz a marca.
+      parameters:
+        type: object
+        properties:
+          acao:
+            type: string
+          slug:
+            type: string
+            description: Slug da receita, como aparece em listar-receitas.
+          validada:
+            type: boolean
+            description: 'Padrão: true. false devolve a receita às que faltam conferir.'
+        required:
+          - acao
+          - slug
+        additionalProperties: false
+      preset_parameters:
+        acao: validar-receita
+      execute:
+        url:
+          ref_attr: Funcao.url
+        auth:
+          type: tool_assertion
   PrepararEnvioDeFotos:
     type: tool
     properties:
@@ -459,6 +493,8 @@ resources:
 
         Para uma receita nova: procure com listar-receitas se ela já existe, veja as categorias, crie o rascunho com criar-receita, passe o link de preparar-envio-de-fotos e, quando a pessoa disser que enviou, use adicionar-fotos. Mostre o resultado e só publique quando a pessoa aprovar.
 
+        Para conferir as receitas: use listar-receitas com validada false e siga uma por vez. Com ler-receita, mostre à pessoa o texto, as categorias, os tempos, o rendimento e o que está em conferir. Dê atenção a receitas de "Sem glúten" ou sem algum alimento que citem ingredientes que o contêm. Pergunte o que faltar, grave as correções com atualizar-receita e, só quando a pessoa disser que está certa, use validar-receita. Nunca valide por conta própria nem várias de uma vez sem mostrá-las.
+
         Não invente ingredientes, quantidades, tempos ou rendimento: pergunte o que faltar. A descrição, a meta_descricao e as keywords você pode redigir a partir da receita.
       tools:
         - tool_id:
@@ -479,6 +515,9 @@ resources:
         - tool_id:
             ref: DespublicarReceita
           name: despublicar-receita
+        - tool_id:
+            ref: ValidarReceita
+          name: validar-receita
         - tool_id:
             ref: PrepararEnvioDeFotos
           name: preparar-envio-de-fotos

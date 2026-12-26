@@ -19,6 +19,8 @@ export type Metadata = {
   tempo_preparo_min?: number;
   tempo_cozimento_min?: number;
   rendimento?: string;
+  /** Quando uma pessoa conferiu a receita como ela está */
+  validada_em?: string;
   preco?: number;
   [key: string]: unknown;
 };
