@@ -2,7 +2,8 @@ import type { Ebook } from 'src/cms/ebooks';
 import type { Recipe } from 'src/cms/recipes';
 import type { ImageAttributes } from 'src/cms/types';
 import { pickEbookForCard, type EbookForCard } from 'src/cms/ebooks';
-import { parseRecipe } from './parseRecipe';
+import { parseRecipe, type ParsedRecipe } from './parseRecipe';
+import type { RecipeTimes } from './recipeTimes';
 
 /**
  * Tudo o que uma página devolve em `props` vai para o HTML público
@@ -84,10 +85,23 @@ export const pickPublicRecipe = (recipe: Recipe): PublicRecipe => {
  * apenas os primeiros passos.
  */
 export const getVisibleRecipe = async (
-  recipe: Pick<Recipe, 'receita' | 'mostrar_ebook'>
-) => {
+  recipe: Pick<
+    Recipe,
+    'receita' | 'mostrar_ebook' | 'rendimento' | keyof RecipeTimes
+  >
+): Promise<ParsedRecipe & RecipeTimes> => {
   const parsed = await parseRecipe(recipe.receita);
-  if (!isExclusiveRecipe(recipe)) return parsed;
+
+  if (!isExclusiveRecipe(recipe)) {
+    const { rendimento, tempo_preparo_min, tempo_cozimento_min } = recipe;
+
+    return {
+      ...parsed,
+      ...(rendimento ? { recipeYield: rendimento } : {}),
+      ...(tempo_preparo_min === undefined ? {} : { tempo_preparo_min }),
+      ...(tempo_cozimento_min === undefined ? {} : { tempo_cozimento_min }),
+    };
+  }
 
   return {
     ingredients: [],

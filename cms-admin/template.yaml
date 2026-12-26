@@ -133,8 +133,8 @@ resources:
             description:
               'Texto em Markdown. Começa com "## Ingredientes" e uma lista com
               "- "; depois "## Modo de preparo", um passo por parágrafo, sem numerar. Partes
-              (massa, cobertura) usam "###" dentro das duas seções. O rendimento vai no fim,
-              como "_Rendimento: 8 porções._".'
+              (massa, cobertura) usam "###" dentro das duas seções. Tempos e rendimento
+              vão nos campos próprios, e não no texto.'
           categorias:
             type: array
             items:
@@ -159,6 +159,26 @@ resources:
               'Slug do e-book, visto em listar-ebooks, quando a receita é exclusiva
               dele: a página passa a vender o e-book em vez de mostrar o preparo. Vazio torna
               a receita aberta.'
+          tempo_preparo_min:
+            type: integer
+            minimum: 0
+            maximum: 10080
+            description:
+              Minutos de preparo, sem contar o cozimento. Pergunte à pessoa se a receita
+              não disser; não estime.
+          tempo_cozimento_min:
+            type: integer
+            minimum: 0
+            maximum: 10080
+            description:
+              Minutos no fogo ou no forno; 0 se a receita não vai ao fogo. Pergunte à
+              pessoa se a receita não disser; não estime.
+          rendimento:
+            type: string
+            maxLength: 60
+            description:
+              Quanto a receita rende, como "8 porções" ou "12 muffins". Pergunte à pessoa
+              se a receita não disser; não estime.
         required:
           - acao
           - nome
@@ -203,8 +223,8 @@ resources:
             description:
               'Texto em Markdown. Começa com "## Ingredientes" e uma lista com
               "- "; depois "## Modo de preparo", um passo por parágrafo, sem numerar. Partes
-              (massa, cobertura) usam "###" dentro das duas seções. O rendimento vai no fim,
-              como "_Rendimento: 8 porções._".'
+              (massa, cobertura) usam "###" dentro das duas seções. Tempos e rendimento
+              vão nos campos próprios, e não no texto.'
           categorias:
             type: array
             items:
@@ -229,6 +249,26 @@ resources:
               'Slug do e-book, visto em listar-ebooks, quando a receita é exclusiva
               dele: a página passa a vender o e-book em vez de mostrar o preparo. Vazio torna
               a receita aberta.'
+          tempo_preparo_min:
+            type: integer
+            minimum: 0
+            maximum: 10080
+            description:
+              Minutos de preparo, sem contar o cozimento. Pergunte à pessoa se a receita
+              não disser; não estime.
+          tempo_cozimento_min:
+            type: integer
+            minimum: 0
+            maximum: 10080
+            description:
+              Minutos no fogo ou no forno; 0 se a receita não vai ao fogo. Pergunte à
+              pessoa se a receita não disser; não estime.
+          rendimento:
+            type: string
+            maxLength: 60
+            description:
+              Quanto a receita rende, como "8 porções" ou "12 muffins". Pergunte à pessoa
+              se a receita não disser; não estime.
           fotos:
             type: array
             description:

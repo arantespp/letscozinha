@@ -8,6 +8,7 @@ import { getLetsSchema } from './getLetsSchema';
 import { getRecipeUrl } from './getRecipeUrl';
 import type { RecipeStepsSection } from './parseRecipe';
 import { getVisibleRecipe, isExclusiveRecipe } from './publicContent';
+import { getTotalMinutes, toIsoDuration } from './recipeTimes';
 import type { Recipe } from 'src/cms/recipes';
 
 const getStepsSchema = (steps: string[]) =>
@@ -33,10 +34,9 @@ const getInstructionsSchema = (sections: RecipeStepsSection[]) =>
  * https://developers.google.com/search/docs/appearance/structured-data/recipe
  */
 export async function getRecipeSchema(recipe: Recipe): Promise<RecipeSchema> {
-  const { ingredients, sections, recipeYield } = {
-    recipeYield: undefined,
-    ...(await getVisibleRecipe(recipe)),
-  };
+  const { ingredients, sections, recipeYield, ...times } =
+    await getVisibleRecipe(recipe);
+  const totalMinutes = getTotalMinutes(times);
 
   const recipeCategory = (recipe.categorias ?? []).map(({ nome }) =>
     nome.trim()
@@ -57,6 +57,13 @@ export async function getRecipeSchema(recipe: Recipe): Promise<RecipeSchema> {
     ...(recipe.keywords ? { keywords: recipe.keywords } : {}),
     ...(recipeCategory.length ? { recipeCategory } : {}),
     ...(recipeYield ? { recipeYield } : {}),
+    ...(times.tempo_preparo_min
+      ? { prepTime: toIsoDuration(times.tempo_preparo_min) }
+      : {}),
+    ...(times.tempo_cozimento_min
+      ? { cookTime: toIsoDuration(times.tempo_cozimento_min) }
+      : {}),
+    ...(totalMinutes ? { totalTime: toIsoDuration(totalMinutes) } : {}),
     ...(ingredients.length ? { recipeIngredient: ingredients } : {}),
     ...(sections.length
       ? { recipeInstructions: getInstructionsSchema(sections) }

@@ -182,6 +182,24 @@ describe('MCP de admin', () => {
     expect(docs.at(-1)!.version).toBe(1);
   });
 
+  test('guarda tempos e rendimento fora do texto', async () => {
+    const { call, docs } = createProject();
+    const times = {
+      tempo_preparo_min: 20,
+      tempo_cozimento_min: 0,
+      rendimento: '6 porções',
+    };
+    expect(
+      await call('atualizar-receita', { slug: 'pudim', ...times })
+    ).toMatchObject(times);
+    expect(docs.at(-1)!.metadata).toMatchObject(times);
+    expect(docs.at(-1)!.content).not.toContain('6 porções');
+
+    expect(
+      await call('criar-receita', { ...complete, ...times })
+    ).toMatchObject(times);
+  });
+
   test('despublicar e publicar de novo mantém a data da receita', async () => {
     const { call, docs } = createProject();
     await call('despublicar-receita', { slug: 'pudim' });
@@ -225,8 +243,18 @@ describe('getTextProblems', () => {
     [`${TEXT}\n\n{process.env.X}`, 1],
     [`${TEXT}\n\n<script>`, 1],
     [`${TEXT}\n\nexport const a = 1`, 1],
-  ])('%j', (text, problems) => {
-    expect(getTextProblems(text)).toHaveLength(problems);
+    ['## Ingredientes\n\n2 ovos\n\n## Modo de preparo\n\nBata.', 1],
+    ['## Ingredientes\n\n- 2 ovos\n\n## Modo de preparo', 1],
+    [
+      '## Ingredientes\n\n- 2 ovos\n\n## Modo de preparo\n\n## Massa\n\nBata.',
+      1,
+    ],
+    [
+      '## Ingredientes\n\n### Massa\n\n- 2 ovos\n\n## Modo de preparo\n\n### Massa\n\nBata.',
+      0,
+    ],
+  ])('%j', async (text, problems) => {
+    expect(await getTextProblems(text)).toHaveLength(problems);
   });
 });
 

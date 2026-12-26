@@ -85,7 +85,8 @@ código enviado ao seu e-mail.
 Só entra quem está cadastrado: cada pessoa é um _actor_ do projeto no naturali
 com `external_id` igual a `email:<endereço>`. Apagar o _actor_ retira o acesso.
 
-- **Rascunho antes de publicar**: `criar-receita` grava com `rascunho: true`, que o site ignora. `publicar-receita` recusa uma receita sem descrição, resumo, categoria, foto ou uma das seções obrigatórias
+- **Rascunho antes de publicar**: `criar-receita` grava com `rascunho: true`, que o site ignora. `publicar-receita` recusa uma receita sem descrição, resumo, categoria, foto, lista de ingredientes ou passos que o site consiga ler
+- **Tempos e rendimento**: ficam em `metadata` (`tempo_preparo_min`, `tempo_cozimento_min`, em minutos, e `rendimento`), aparecem na página e vão para os dados estruturados. Sem `rendimento`, vale o que estiver escrito no texto da receita
 - **Nada é apagado**: `despublicar-receita` devolve a receita a rascunho, e o naturali guarda as versões anteriores
 - **Fotos**: `preparar-envio-de-fotos` cria um link de `/enviar-fotos`, onde a pessoa escolhe as fotos; o navegador as reduz e envia direto ao naturali. O site as serve em `/fotos/<id>.jpg`
 - **Acesso**: a função só grava em `/receitas` e `/fotos`

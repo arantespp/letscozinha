@@ -16,6 +16,9 @@ export type Metadata = {
   fotos_retiradas?: string[];
   instagram_posts?: string[];
   mostrar_ebook?: string;
+  tempo_preparo_min?: number;
+  tempo_cozimento_min?: number;
+  rendimento?: string;
   preco?: number;
   [key: string]: unknown;
 };
