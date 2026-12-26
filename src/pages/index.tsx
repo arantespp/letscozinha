@@ -14,7 +14,6 @@ import {
   type RecipeForCard,
 } from 'src/methods/publicContent';
 import { getRevalidate } from 'src/methods/pageFailure';
-import { CategoriesList } from 'src/components/CategoriesList';
 import { EbookCard } from 'src/components/EbookCard';
 import {
   getAllEbooks,
@@ -25,11 +24,7 @@ import { CookingCTA } from 'src/components/CookingCTA';
 import { LinkButton } from 'src/components/LinkButton';
 import { sortEbooksBySeason } from 'src/methods/sortEbooksBySeason';
 import { getPageTitle } from 'src/methods/getPageTitle';
-import {
-  getAsideData,
-  type AsideData,
-  type CategoryWithCount,
-} from 'src/methods/getAsideData';
+import { getAsideData, type AsideData } from 'src/methods/getAsideData';
 import type { WebSite } from 'schema-dts';
 
 /** A seção de receitas populares só aparece completa */
@@ -39,7 +34,6 @@ type Props = {
   favoriteRecipes: RecipeForCard[];
   mostVisitedRecipes: RecipeForCard[];
   featuredEbooks: EbookForCard[];
-  categoriesWithCounts: CategoryWithCount[];
   letsProfileImageUrl: string | null;
   asideData: AsideData;
 };
@@ -48,7 +42,6 @@ export default function Home({
   favoriteRecipes,
   mostVisitedRecipes,
   featuredEbooks,
-  categoriesWithCounts,
   letsProfileImageUrl,
 }: Props) {
   const heroEbook = featuredEbooks[0] ?? null;
@@ -198,27 +191,6 @@ export default function Home({
 
         <CookingCTA imageUrl={letsProfileImageUrl ?? undefined} />
 
-        {categoriesWithCounts.length > 0 && (
-          <section>
-            <div className="flex justify-between items-center mb-md">
-              <h2 className="text-2xl md:text-3xl mb-0">
-                Categorias Populares
-              </h2>
-              <Link
-                href="/categorias"
-                className="text-secondary font-medium hover:underline"
-              >
-                Ver todas
-              </Link>
-            </div>
-            <CategoriesList
-              displayStyle="featured"
-              limit={6}
-              categories={categoriesWithCounts}
-            />
-          </section>
-        )}
-
         {featuredEbooks.length > 0 && (
           <section>
             <div className="flex justify-between items-center mb-md">
@@ -333,7 +305,6 @@ export const getStaticProps: GetStaticProps<Props> = async () => {
       favoriteRecipes,
       mostVisitedRecipes,
       featuredEbooks,
-      categoriesWithCounts: asideData.categoriesWithCounts,
       letsProfileImageUrl: asideData.letsProfile?.imagem?.url ?? null,
       asideData,
     },
