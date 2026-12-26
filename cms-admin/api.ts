@@ -95,6 +95,13 @@ export type Naturali = {
       }
     ) => Result<{ upload_url: string }>;
   };
+  tools: {
+    callTool: (
+      args: Path<{ tool_id: string }> & {
+        body: { input: Record<string, unknown> };
+      }
+    ) => Result<unknown>;
+  };
 };
 
 export type Context = { naturali: Naturali; project_id: string };
@@ -131,3 +138,16 @@ export const listAll = async <T>(
 
   return items;
 };
+
+/** Todos os documentos de uma pasta. */
+export const list = ({ naturali, project_id }: Context, dir: string) =>
+  listAll<Doc>((cursor) =>
+    naturali.documents.listDocuments({
+      path: { project_id },
+      query: {
+        path_prefix: dir,
+        limit: 100,
+        ...(cursor ? { cursor } : {}),
+      },
+    })
+  );
