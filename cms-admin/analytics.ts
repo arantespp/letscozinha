@@ -3,7 +3,8 @@ import { Refusal, type Context } from './api';
 /** Antes desta data o site não media visitas nem cliques. */
 const MEASURED_SINCE = new Date('2026-12-26T00:00:00-03:00');
 
-const DAY_MS = 24 * 60 * 60 * 1000;
+const HOUR_MS = 60 * 60 * 1000;
+const DAY_MS = 24 * HOUR_MS;
 
 export type Range = { since: Date; until: Date };
 
@@ -15,7 +16,9 @@ export type Period = Range & {
 };
 
 export const getPeriod = (dias = 30, now = new Date()): Period => {
-  const start = new Date(now.getTime() - dias * DAY_MS);
+  // A Vercel conta por hora cheia: começar em uma evita contar visitas duas vezes
+  const hour = Math.floor(now.getTime() / HOUR_MS) * HOUR_MS;
+  const start = new Date(hour - dias * DAY_MS);
   const previousStart = new Date(start.getTime() - dias * DAY_MS);
   const isPartial = start < MEASURED_SINCE;
 
@@ -102,24 +105,43 @@ const getRangeInput = ({ since, until }: Range, where: Where) => {
   };
 };
 
-export const countVisits = (analytics: Analytics, range: Range) =>
-  query<{ pageviews: number; visitors: number }>(analytics, {
-    conjunto: 'visits',
-    operacao: 'count',
-    ...getRangeInput(range, {}),
+type Row = Record<string, string | number | null>;
+
+/**
+ * Total do período. Vem do agrupado por ambiente, que só tem o de produção: o
+ * endpoint `count` arredonda as datas para dias inteiros e perde o dia de hoje.
+ */
+const getTotalRow = async (
+  analytics: Analytics,
+  args: { dataset: Dataset; range: Range; where?: Where }
+): Promise<Row> => {
+  const [row] = await query<Row[]>(analytics, {
+    conjunto: args.dataset,
+    by: 'environment',
+    ...getRangeInput(args.range, args.where ?? {}),
   });
+  return row ?? {};
+};
+
+export const countVisits = async (analytics: Analytics, range: Range) => {
+  const row = await getTotalRow(analytics, { dataset: 'visits', range });
+  return {
+    pageviews: Number(row.pageviews ?? 0),
+    visitors: Number(row.visitors ?? 0),
+  };
+};
 
 export const countEvents = async (
   analytics: Analytics,
   range: Range,
   eventName: string
 ) => {
-  const { count } = await query<{ count: number }>(analytics, {
-    conjunto: 'events',
-    operacao: 'count',
-    ...getRangeInput(range, { eventName }),
+  const row = await getTotalRow(analytics, {
+    dataset: 'events',
+    range,
+    where: { eventName },
   });
-  return count;
+  return Number(row.count ?? 0);
 };
 
 /** Nome que a Vercel dá à soma do que passou do limite de linhas */
@@ -142,16 +164,12 @@ export const groupBy = async (
 ): Promise<{ groups: Group[]; isComplete: boolean }> => {
   // `eventData/pagina` volta na coluna `eventData`
   const column = args.by.split('/')[0];
-  const rows = await query<Record<string, string | number | null>[]>(
-    analytics,
-    {
-      conjunto: args.dataset,
-      operacao: 'aggregate',
-      by: args.by,
-      limit: 100,
-      ...getRangeInput(args.range, args.where ?? {}),
-    }
-  );
+  const rows = await query<Row[]>(analytics, {
+    conjunto: args.dataset,
+    by: args.by,
+    limit: 100,
+    ...getRangeInput(args.range, args.where ?? {}),
+  });
   const groups = rows.map((row) => ({
     key: String(row[column] ?? ''),
     total: Number(row[args.dataset === 'visits' ? 'pageviews' : 'count'] ?? 0),

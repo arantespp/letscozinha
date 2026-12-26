@@ -362,10 +362,9 @@ describe('MCP de admin', () => {
 
 describe('desempenho do site', () => {
   const consulta_id = 'tool_vercel';
-  const DAY = 24 * 60 * 60 * 1000;
 
   beforeEach(() => {
-    jest.useFakeTimers({ now: new Date('2027-03-31T12:00:00Z') });
+    jest.useFakeTimers({ now: new Date('2027-03-31T12:20:00Z') });
   });
   afterEach(() => {
     jest.useRealTimers();
@@ -373,10 +372,10 @@ describe('desempenho do site', () => {
 
   test('compara com o período anterior', async () => {
     const { call, queries, vercel } = createProject();
-    const currentStart = new Date(Date.now() - 30 * DAY).toISOString();
-    vercel.answer = ({ conjunto, operacao, since, by }) => {
+    const currentStart = '2027-03-01T12:00:00.000Z';
+    vercel.answer = ({ conjunto, since, by }) => {
       const isCurrent = since === currentStart;
-      if (operacao === 'aggregate') {
+      if (by !== 'environment') {
         return by === 'referrerHostname'
           ? [
               { referrerHostname: null, pageviews: 40, visitors: 30 },
@@ -386,8 +385,10 @@ describe('desempenho do site', () => {
           : [{ deviceType: 'mobile', pageviews: 90, visitors: 70 }];
       }
       return conjunto === 'visits'
-        ? { pageviews: isCurrent ? 150 : 100, visitors: 50 }
-        : { count: isCurrent ? 3 : 0, visitors: 1 };
+        ? [{ pageviews: isCurrent ? 150 : 100, visitors: 50 }]
+        : isCurrent
+          ? [{ count: 3, visitors: 1 }]
+          : [];
     };
 
     const result = await call('ver-desempenho', { consulta_id });
@@ -400,6 +401,10 @@ describe('desempenho do site', () => {
         { site: 'direto ou desconhecido', visitas: 40 },
       ],
     });
+    // O período anterior termina onde o atual começa
+    expect(queries.map(({ until }) => until)).toContain(
+      '2027-03-01T11:59:59.999Z'
+    );
     expect(result).not.toHaveProperty('aviso');
     expect(result.cliques_em_ebooks).not.toHaveProperty('variacao');
     expect(queries.map(({ filter }) => filter)).toContain(
@@ -410,8 +415,8 @@ describe('desempenho do site', () => {
   test('não compara com dias em que o site não media', async () => {
     jest.setSystemTime(new Date('2027-01-05T12:00:00Z'));
     const { call, queries, vercel } = createProject();
-    vercel.answer = ({ operacao }) =>
-      operacao === 'aggregate' ? [] : { pageviews: 1, visitors: 1, count: 1 };
+    vercel.answer = ({ by }) =>
+      by === 'environment' ? [{ pageviews: 1, visitors: 1, count: 1 }] : [];
 
     const result = await call('ver-desempenho', { consulta_id });
     expect(result.aviso).toContain('26/12/2026');

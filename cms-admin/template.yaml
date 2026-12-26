@@ -546,11 +546,6 @@ resources:
             enum:
               - visits
               - events
-          operacao:
-            type: string
-            enum:
-              - count
-              - aggregate
           since:
             type: string
           until:
@@ -565,7 +560,7 @@ resources:
           - projectId
           - teamId
           - conjunto
-          - operacao
+          - by
           - since
           - until
         additionalProperties: false
@@ -573,7 +568,7 @@ resources:
         projectId: prj_RH2u9hhYHheCotJvHRpFbpr21A09
         teamId: team_dY3d6j8W1e3LEa8T4Ew7h0D3
       execute:
-        url: https://api.vercel.com/v1/query/web-analytics/{conjunto}/{operacao}
+        url: https://api.vercel.com/v1/query/web-analytics/{conjunto}/aggregate
         method: GET
         headers:
           Authorization:
