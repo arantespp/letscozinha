@@ -12,6 +12,8 @@ type RecipesListProps = {
   pagination?: PaginationProps;
   /** Variant of the recipe cards */
   variant?: 'default' | 'compact';
+  /** Colunas do variant `compact` no desktop */
+  desktopColumns?: 3 | 4;
 };
 
 export function RecipesList(props: RecipesListProps) {
@@ -28,7 +30,7 @@ export function RecipesList(props: RecipesListProps) {
 
   // Grid classes based on variant
   const gridClasses = isCompact
-    ? 'grid grid-cols-2 md:grid-cols-3 gap-sm md:gap-sm lg:gap-md'
+    ? `grid grid-cols-2 ${props.desktopColumns === 4 ? 'md:grid-cols-4' : 'md:grid-cols-3'} gap-sm lg:gap-md`
     : 'grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-md';
 
   return (

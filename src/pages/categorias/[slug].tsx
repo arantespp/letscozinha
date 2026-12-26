@@ -1,5 +1,4 @@
 import Head from 'next/head';
-import Image from 'next/image';
 import type { GetStaticPaths, GetStaticProps } from 'next';
 import { Breadcrumbs } from 'src/components/Breadcrumbs';
 import { RecipesList } from 'src/components/RecipesList';
@@ -69,39 +68,17 @@ export default function CategoryPage({ category, recipes }: Props) {
           ]}
         />
 
-        <div className="mt-md mb-xl">
-          <div className="relative overflow-hidden rounded-xl bg-gradient-to-br from-primary/10 to-accent/5 p-lg">
-            <div className="flex flex-col md:flex-row gap-lg items-center">
-              <div className="w-24 h-24 rounded-full bg-primary/20 flex items-center justify-center text-4xl font-heading shrink-0">
-                {category.imagens?.[0] ? (
-                  <div className="relative w-full h-full rounded-full overflow-hidden">
-                    <Image
-                      src={category.imagens[0].url}
-                      alt={category.nome}
-                      fill
-                      className="object-cover"
-                    />
-                  </div>
-                ) : (
-                  <span>{category.nome.charAt(0)}</span>
-                )}
-              </div>
-              <div>
-                <h1 className="text-3xl md:text-4xl font-heading mb-sm">
-                  {category.nome}
-                </h1>
-                {category.meta_descricao && (
-                  <p className="mb-0 text-text-light leading-relaxed">
-                    {category.meta_descricao}
-                  </p>
-                )}
-              </div>
-            </div>
-          </div>
+        <div className="mt-sm mb-md">
+          <h1 className="text-2xl md:text-4xl font-bold mb-xs">{heading}</h1>
+          {category.meta_descricao && (
+            <p className="mb-0 text-text-light leading-relaxed">
+              {category.meta_descricao}
+            </p>
+          )}
         </div>
 
         <section>
-          <h2 className="text-2xl md:text-3xl font-heading mb-md">{heading}</h2>
+          <h2 className="sr-only">Receitas</h2>
           <RecipesList addCarouselSchema recipes={recipes} variant="compact" />
         </section>
       </div>

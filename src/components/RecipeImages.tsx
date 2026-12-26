@@ -9,8 +9,8 @@ import { CMSImages } from 'src/cms/types';
 const mainImageSizes = [
   { maxWidth: '640px', size: '95vw' }, // Mobile
   { maxWidth: '768px', size: '90vw' }, // Tablet pequeno
-  { maxWidth: '1280px', size: '65vw' }, // Tablet grande e desktop pequeno
-  { size: '824px' }, // Desktop (largura da coluna de conteúdo)
+  { maxWidth: '1280px', size: '50vw' }, // Metade da página, ao lado do título
+  { size: '600px' },
 ];
 
 export function RecipeImages({ images }: { images: CMSImages }) {
@@ -95,18 +95,6 @@ export function RecipeImages({ images }: { images: CMSImages }) {
 
   return (
     <div className="flex flex-col gap-sm">
-      {/* Indicador de posição (Hick's Law - clareza de contexto) */}
-      {images.length > 1 && (
-        <div className="flex justify-between items-center mb-xs">
-          <span className="text-sm text-text-light" aria-live="polite">
-            {activeImage + 1} de {images.length}
-          </span>
-          <div className="text-xs text-text-light">
-            Deslize ou toque nas laterais para navegar
-          </div>
-        </div>
-      )}
-
       {/* Main image display */}
       <div
         className="aspect-[4/3] relative rounded-lg overflow-hidden shadow-sm group"
@@ -119,6 +107,16 @@ export function RecipeImages({ images }: { images: CMSImages }) {
           alt={alt}
           {...mainImageProps}
         />
+
+        {images.length > 1 && (
+          <span
+            className="absolute right-2 bottom-2 z-20 rounded-full bg-black/60 px-2 py-0.5 text-sm text-white pointer-events-none"
+            aria-live="polite"
+          >
+            <span className="sr-only">Foto </span>
+            {activeImage + 1} de {images.length}
+          </span>
+        )}
 
         {/* Botões invisíveis sobre as laterais; o centro não tem ação */}
         {images.length > 1 && (
@@ -144,11 +142,11 @@ export function RecipeImages({ images }: { images: CMSImages }) {
         )}
       </div>
 
-      {/* Thumbnails - Implementação Limpa e Simples */}
+      {/* No mobile, o contador e o gesto bastam, e a receita fica mais perto */}
       {images.length > 1 && (
         <div
           ref={thumbnailsContainerRef}
-          className="relative flex gap-4 overflow-x-auto py-3 px-2"
+          className="relative max-md:hidden flex gap-4 overflow-x-auto py-3 px-2"
         >
           {images.map((image, index) => {
             const isActive = activeImage === index;

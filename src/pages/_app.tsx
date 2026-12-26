@@ -2,6 +2,7 @@ import * as React from 'react';
 import type { AppProps } from 'next/app';
 import Head from 'next/head';
 import { Playfair_Display, Lora } from 'next/font/google';
+import { Analytics } from '@vercel/analytics/next';
 import { Header } from 'src/components/Header';
 import { Footer } from 'src/components/Footer';
 import { Container } from 'src/components/Container';
@@ -78,7 +79,7 @@ export default function App({ Component, pageProps }: Props) {
 
         <main className="pb-xl md:pb-2xl">
           <Container>
-            <div className="mx-auto my-lg md:my-xl flex flex-col md:flex-row gap-sm md:gap-xl min-h-screen">
+            <div className="mx-auto my-sm md:my-lg flex flex-col md:flex-row gap-sm md:gap-xl min-h-screen">
               <div className={hasAside ? 'w-full md:w-[70%]' : 'w-full'}>
                 <Component {...componentProps} />
               </div>
@@ -92,6 +93,7 @@ export default function App({ Component, pageProps }: Props) {
         </main>
 
         <Footer descricao={asideData?.siteDescricao ?? undefined} />
+        <Analytics />
       </div>
     </>
   );

@@ -1,7 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import { BarsIcon, XMarkIcon } from 'src/icons/icons';
+import { BarsIcon, SearchIcon, XMarkIcon } from 'src/icons/icons';
 import { HeaderNav } from './HeaderNav';
 import { HeaderSearch } from './HeaderSearch';
 import Image from 'next/image';
@@ -12,7 +12,8 @@ const iconButtonClass =
   'size-11 flex items-center justify-center text-text-dark rounded-full hover:bg-gray-100';
 
 /**
- * Menu do mobile: busca e navegação em um painel lateral.
+ * Menu do mobile: busca e navegação em um painel lateral. A lupa abre o mesmo
+ * painel com o cursor na busca.
  *
  * Usa `<dialog>` modal: ele abre acima da página inteira, mesmo dentro do
  * header com `backdrop-blur`, prende o foco, fecha com Esc e devolve o foco ao
@@ -35,6 +36,11 @@ export function HeaderMenu() {
     setIsOpen(true);
   };
 
+  const openSearch = () => {
+    open();
+    dialogRef.current?.querySelector('input')?.focus();
+  };
+
   const close = () => dialogRef.current?.close();
 
   // O painel cobre o dialog inteiro: um clique no próprio dialog é no fundo
@@ -44,7 +50,17 @@ export function HeaderMenu() {
   };
 
   return (
-    <>
+    <div className="flex items-center">
+      <button
+        type="button"
+        onClick={openSearch}
+        className={iconButtonClass}
+        aria-label="Buscar receitas"
+        aria-haspopup="dialog"
+      >
+        <SearchIcon className="text-xl" />
+      </button>
+
       <button
         type="button"
         onClick={open}
@@ -85,6 +101,6 @@ export function HeaderMenu() {
           </div>
         </div>
       </dialog>
-    </>
+    </div>
   );
 }

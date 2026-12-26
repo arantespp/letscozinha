@@ -7,6 +7,7 @@ export function LinkButton({
   variant = 'primary',
   target,
   rel,
+  onClick,
 }: {
   href: string;
   children: React.ReactNode;
@@ -14,6 +15,7 @@ export function LinkButton({
   variant?: 'primary' | 'secondary';
   target?: string;
   rel?: string;
+  onClick?: () => void;
 }) {
   const variantClass = (() => {
     switch (variant) {
@@ -29,6 +31,7 @@ export function LinkButton({
       href={href}
       target={target}
       rel={rel}
+      onClick={onClick}
       className={`bg-primary text-text-dark hover:text-neutral rounded p-xs hover:bg-secondary text-center no-underline flex items-center justify-center ${variantClass} ${className}`}
     >
       {children}

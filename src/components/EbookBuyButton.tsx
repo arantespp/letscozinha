@@ -1,4 +1,5 @@
 import { LinkButton } from './LinkButton';
+import { trackEvent } from 'src/methods/trackEvent';
 
 const isHotmart = (url: string) => {
   try {
@@ -13,9 +14,12 @@ const isHotmart = (url: string) => {
  */
 export function EbookBuyButton({
   checkoutUrl,
+  ebookSlug,
 }: {
   /** Endereço do checkout; sem ele, nada é exibido */
   checkoutUrl: string | null;
+  /** Identifica o e-book na medição de cliques */
+  ebookSlug: string;
 }) {
   if (!checkoutUrl) return null;
 
@@ -25,6 +29,7 @@ export function EbookBuyButton({
         href={checkoutUrl}
         target="_blank"
         rel="noopener noreferrer"
+        onClick={() => trackEvent('clique_comprar', { ebook: ebookSlug })}
         className="min-h-[44px] px-lg py-md text-lg font-semibold"
       >
         Comprar Agora

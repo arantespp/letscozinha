@@ -66,6 +66,14 @@ const getBlock = (nodes: MarkdownNode[], title: string) => {
   return end === -1 ? rest : rest.slice(0, end);
 };
 
+/** A seção "Ingredientes" inteira, com o título; vazia quando não existe. */
+export const getIngredientsNodes = (nodes: MarkdownNode[]) => {
+  const heading = nodes.find((node) => isHeading(node, 'ingredientes'));
+  if (!heading) return [];
+
+  return [heading, ...(getBlock(nodes, 'ingredientes') ?? [])];
+};
+
 /** Blocos do "Modo de preparo"; null quando a receita não tem esse título. */
 export const getStepsBlock = (nodes: MarkdownNode[]) =>
   getBlock(nodes, 'modo de preparo');

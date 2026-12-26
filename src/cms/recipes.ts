@@ -7,6 +7,7 @@ export {
   getAllRecipes,
   getAllSimplifiedRecipes,
   getRecipe,
+  getExclusiveRecipeNames,
   getRecommendedEbook,
   searchSimilarRecipes,
 } from './naturali';
