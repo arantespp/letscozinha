@@ -54,9 +54,24 @@ const createProject = () => {
     });
   };
 
+  /** O que cada consulta à Vercel recebeu, e a resposta que ela dá */
+  const queries: Record<string, unknown>[] = [];
+  const vercel = {
+    answer: (_input: Record<string, any>): unknown => ({}),
+  };
+
   const context: Context = {
     project_id: 'proj_1',
     naturali: {
+      tools: {
+        callTool: async ({ body }) => {
+          queries.push(body.input);
+          const data = vercel.answer(body.input);
+          return data
+            ? { data: { version: 1, data } }
+            : { error: { error: { code: 'TOOL_HTTP_ERROR', message: '403' } } };
+        },
+      },
       documents: {
         listDocuments: ({ query }) => page(docs, query),
         getDocument: ({ path }) =>
@@ -93,6 +108,8 @@ const createProject = () => {
   return {
     docs,
     context,
+    queries,
+    vercel,
     call: async (acao: string, input = {}) => {
       const result: any = await cmsAdmin({ acao, ...input }, context);
       if (result.erro) throw new Error(result.erro);
@@ -340,6 +357,146 @@ describe('MCP de admin', () => {
     await expect(
       call('atualizar-receita', { slug: 'pudim', keywords: 'x' })
     ).rejects.toThrow('mudou enquanto');
+  });
+});
+
+describe('desempenho do site', () => {
+  const consulta_id = 'tool_vercel';
+
+  beforeEach(() => {
+    jest.useFakeTimers({ now: new Date('2027-03-31T12:20:00Z') });
+  });
+  afterEach(() => {
+    jest.restoreAllMocks();
+    jest.useRealTimers();
+  });
+
+  test('compara com o período anterior', async () => {
+    const { call, queries, vercel } = createProject();
+    const currentStart = '2027-03-01T12:00:00.000Z';
+    vercel.answer = ({ conjunto, since, by }) => {
+      const isCurrent = since === currentStart;
+      if (by !== 'environment') {
+        return by === 'referrerHostname'
+          ? [
+              { referrerHostname: null, pageviews: 40, visitors: 30 },
+              { referrerHostname: 'google.com', pageviews: 80, visitors: 60 },
+              { referrerHostname: 'Others', pageviews: 5, visitors: 5 },
+            ]
+          : [{ deviceType: 'mobile', pageviews: 90, visitors: 70 }];
+      }
+      return conjunto === 'visits'
+        ? [{ pageviews: isCurrent ? 150 : 100, visitors: 50 }]
+        : isCurrent
+          ? [{ count: 3, visitors: 1 }]
+          : [];
+    };
+
+    const result = await call('ver-desempenho', { consulta_id });
+    expect(result).toMatchObject({
+      visitas: { total: 150, periodo_anterior: 100, variacao: '50%' },
+      visitantes: { variacao: '0%' },
+      cliques_em_ebooks: { total: 3, periodo_anterior: 0 },
+      origens: [
+        { site: 'google.com', visitas: 80 },
+        { site: 'direto ou desconhecido', visitas: 40 },
+      ],
+    });
+    // O período anterior termina onde o atual começa
+    expect(queries.map(({ until }) => until)).toContain(
+      '2027-03-01T11:59:59.999Z'
+    );
+    expect(result).not.toHaveProperty('aviso');
+    expect(result.cliques_em_ebooks).not.toHaveProperty('variacao');
+    expect(queries.map(({ filter }) => filter)).toContain(
+      "eventName eq 'clique_comprar'"
+    );
+  });
+
+  test('não compara com dias em que o site não media', async () => {
+    jest.setSystemTime(new Date('2027-01-05T02:00:00Z'));
+    // O naturali não tem os formatos de data de pt-BR
+    jest
+      .spyOn(Date.prototype, 'toLocaleDateString')
+      .mockReturnValue('1/4/2027');
+    const { call, queries, vercel } = createProject();
+    vercel.answer = ({ by }) =>
+      by === 'environment' ? [{ pageviews: 1, visitors: 1, count: 1 }] : [];
+
+    const result = await call('ver-desempenho', { consulta_id });
+    expect(result.aviso).toContain('26/12/2026');
+    expect(result.periodo).toEqual({ de: '26/12/2026', ate: '04/01/2027' });
+    expect(result.visitas).toEqual({ total: 1 });
+    expect(new Set(queries.map(({ since }) => since))).toEqual(
+      new Set(['2026-12-26T03:00:00.000Z'])
+    );
+  });
+
+  test('receitas mais vistas, com cliques e o que falta', async () => {
+    const { call, vercel } = createProject();
+    let clicks = [{ eventData: '/receitas/pudim', count: 7 }];
+    vercel.answer = ({ conjunto }) =>
+      conjunto === 'visits'
+        ? [
+            { requestPath: '/receitas/apagada', pageviews: 99 },
+            { requestPath: '/receitas/pudim', pageviews: 20 },
+          ]
+        : clicks;
+
+    const { receitas } = await call('receitas-mais-vistas', { consulta_id });
+    expect(receitas).toHaveLength(1);
+    expect(receitas[0]).toMatchObject({
+      nome: 'Pudim',
+      visitas: 20,
+      cliques_em_ebooks: 7,
+    });
+    expect(receitas[0].falta_completar).toContain('Sem tempo de preparo.');
+
+    clicks = [{ eventData: 'Others', count: 7 }];
+    const partial = await call('receitas-mais-vistas', { consulta_id });
+    expect(partial.receitas[0]).not.toHaveProperty('cliques_em_ebooks');
+  });
+
+  test('do clique no e-book ao clique em comprar', async () => {
+    const { call, queries, vercel } = createProject();
+    vercel.answer = ({ conjunto, by, filter }) => {
+      if (conjunto === 'visits')
+        return [{ requestPath: '/ebooks/bolachinhas', pageviews: 12 }];
+      if (by === 'eventData/pagina')
+        return [{ eventData: '/receitas/pudim', count: 9 }];
+      if (by === 'eventData/posicao')
+        return [{ eventData: 'receita', count: 9 }];
+      return [
+        { eventData: 'bolachinhas', count: filter.includes('comprar') ? 2 : 9 },
+      ];
+    };
+
+    const result = await call('desempenho-dos-ebooks', {
+      consulta_id,
+      slug: 'bolachinhas',
+    });
+    expect(result).toMatchObject({
+      ebooks: [{ slug: 'bolachinhas', cliques: 9, visitas_na_pagina: 12 }],
+      paginas_de_origem: [{ pagina: '/receitas/pudim', cliques: 9 }],
+      posicoes: [{ posicao: 'receita', cliques: 9 }],
+    });
+    expect(result.ebooks[0].cliques_em_comprar).toBe(2);
+    expect(queries[0].filter).toBe(
+      "eventName eq 'clique_ebook' and eventData/ebook eq 'bolachinhas'"
+    );
+    await expect(
+      call('desempenho-dos-ebooks', { consulta_id, slug: "x' or 1 eq 1" })
+    ).rejects.toThrow('Não existe e-book');
+  });
+
+  test('explica quando a Vercel recusa a consulta', async () => {
+    const log = jest.spyOn(console, 'error').mockImplementation(() => {});
+    const { call, vercel } = createProject();
+    vercel.answer = () => null;
+    await expect(call('ver-desempenho', { consulta_id })).rejects.toThrow(
+      'chave de acesso'
+    );
+    log.mockRestore();
   });
 });
 

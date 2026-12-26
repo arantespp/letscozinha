@@ -93,6 +93,7 @@ com `external_id` igual a `email:<endereço>`. Apagar o _actor_ retira o acesso.
 - **Nada é apagado**: `despublicar-receita` devolve a receita a rascunho, e o naturali guarda as versões anteriores
 - **Fotos**: `preparar-envio-de-fotos` cria um link de `/enviar-fotos`, onde a pessoa escolhe as fotos; o navegador as reduz e envia direto ao naturali. O site as serve em `/fotos/<id>.jpg`
 - **Acesso**: a função só grava em `/receitas` e `/fotos`
+- **Desempenho**: `ver-desempenho`, `receitas-mais-vistas` e `desempenho-dos-ebooks` leem o Vercel Web Analytics, medido desde 26/12/2026. A chave da Vercel é um segredo do naturali, usado só pela ferramenta `consultar-vercel`, que não está no servidor MCP. Mostram cliques em comprar, não vendas, que ficam na Hotmart
 - **Atualização do site**: o gatilho `atualizar-site` avisa `/api/content-changed` a cada mudança de conteúdo, e o site regenera as páginas afetadas. O naturali assina a chamada, e o site só exige `NATURALI_PROJECT_ID` para conferi-la
 
 `cms-admin/index.ts` tem as regras e `cms-admin/template.yaml` declara a função,
@@ -100,6 +101,15 @@ as ferramentas, as permissões e o servidor. Para publicar uma mudança:
 
 ```bash
 NATURALI_TOKEN=... pnpm deploy:cms-admin --project-id proj_... --formation-id form_...
+```
+
+A chave da Vercel (Account Settings → Tokens, com acesso só ao time do site) é
+enviada na primeira publicação e quando for trocada; nas demais, o naturali
+mantém a que tem:
+
+```bash
+NATURALI_TOKEN=... pnpm deploy:cms-admin --project-id proj_... --formation-id form_... \
+  --parameters '{"VercelToken":"..."}'
 ```
 
 ---

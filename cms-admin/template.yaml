@@ -2,6 +2,12 @@
 # Entra, com um código por e-mail, quem está cadastrado como actor do projeto.
 # Listar exige acesso de leitura à coleção inteira; a escrita fica restrita às
 # pastas de receitas e de fotos.
+parameters:
+  # Pedido só na primeira publicação e para trocar a chave
+  VercelToken:
+    type: string
+    no_echo: true
+    use_previous_value: true
 resources:
   Acesso:
     type: policy
@@ -32,6 +38,11 @@ resources:
               - files:UploadFile
             resource:
               - sub: srn:project/${ProjectId}/path/fotos/**/*
+          - effect: Allow
+            action:
+              - tools:CallTool
+            resource:
+              - srn: ConsultarVercel
   Funcao:
     type: function
     properties:
@@ -511,6 +522,164 @@ resources:
           ref_attr: Funcao.url
         auth:
           type: tool_assertion
+  ChaveDaVercel:
+    type: secret
+    properties:
+      name: vercel-analytics
+      value:
+        param: VercelToken
+  ConsultarVercel:
+    type: tool
+    properties:
+      name: consultar-vercel
+      type: http
+      description: Lê o Vercel Web Analytics do site. Só a função a chama.
+      parameters:
+        type: object
+        properties:
+          projectId:
+            type: string
+          teamId:
+            type: string
+          conjunto:
+            type: string
+            enum:
+              - visits
+              - events
+          since:
+            type: string
+          until:
+            type: string
+          by:
+            type: string
+          filter:
+            type: string
+          limit:
+            type: integer
+        required:
+          - projectId
+          - teamId
+          - conjunto
+          - by
+          - since
+          - until
+        additionalProperties: false
+      preset_parameters:
+        projectId: prj_RH2u9hhYHheCotJvHRpFbpr21A09
+        teamId: team_dY3d6j8W1e3LEa8T4Ew7h0D3
+      execute:
+        url: https://api.vercel.com/v1/query/web-analytics/{conjunto}/aggregate
+        method: GET
+        headers:
+          Authorization:
+            sub: Bearer {{secret:${ChaveDaVercel}}}
+  VerDesempenho:
+    type: tool
+    properties:
+      name: ver-desempenho
+      type: http
+      description:
+        Mostra visitas, visitantes, cliques em e-books e em comprar, comparados com o
+        período anterior, e de onde as visitas vêm.
+      parameters:
+        type: object
+        properties:
+          acao:
+            type: string
+          consulta_id:
+            type: string
+          dias:
+            type: integer
+            minimum: 1
+            maximum: 180
+            description: 'Quantos dias, até agora. Padrão: 30.'
+        required:
+          - acao
+          - consulta_id
+        additionalProperties: false
+      preset_parameters:
+        acao: ver-desempenho
+        consulta_id:
+          ref: ConsultarVercel
+      execute:
+        url:
+          ref_attr: Funcao.url
+        auth:
+          type: tool_assertion
+  ReceitasMaisVistas:
+    type: tool
+    properties:
+      name: receitas-mais-vistas
+      type: http
+      description:
+        Lista as receitas com mais visitas, com os cliques em e-books que saíram de cada
+        uma e o que falta completar nela.
+      parameters:
+        type: object
+        properties:
+          acao:
+            type: string
+          consulta_id:
+            type: string
+          dias:
+            type: integer
+            minimum: 1
+            maximum: 180
+            description: 'Quantos dias, até agora. Padrão: 30.'
+          limite:
+            type: integer
+            minimum: 1
+            maximum: 30
+            description: 'Quantas receitas. Padrão: 10.'
+        required:
+          - acao
+          - consulta_id
+        additionalProperties: false
+      preset_parameters:
+        acao: receitas-mais-vistas
+        consulta_id:
+          ref: ConsultarVercel
+      execute:
+        url:
+          ref_attr: Funcao.url
+        auth:
+          type: tool_assertion
+  DesempenhoDosEbooks:
+    type: tool
+    properties:
+      name: desempenho-dos-ebooks
+      type: http
+      description:
+        Mostra, por e-book, os cliques que levaram a ele, as visitas à página de venda e os
+        cliques em comprar, e de quais páginas os cliques vieram. Não mostra vendas.
+      parameters:
+        type: object
+        properties:
+          acao:
+            type: string
+          consulta_id:
+            type: string
+          dias:
+            type: integer
+            minimum: 1
+            maximum: 180
+            description: 'Quantos dias, até agora. Padrão: 30.'
+          slug:
+            type: string
+            description: Slug de um e-book, visto em listar-ebooks, para ver só ele.
+        required:
+          - acao
+          - consulta_id
+        additionalProperties: false
+      preset_parameters:
+        acao: desempenho-dos-ebooks
+        consulta_id:
+          ref: ConsultarVercel
+      execute:
+        url:
+          ref_attr: Funcao.url
+        auth:
+          type: tool_assertion
   Servidor:
     type: mcp_server
     properties:
@@ -523,6 +692,8 @@ resources:
         Para uma receita nova: procure com listar-receitas se ela já existe, veja as categorias, crie o rascunho com criar-receita, passe o link de preparar-envio-de-fotos e, quando a pessoa disser que enviou, use adicionar-fotos. Mostre o resultado e só publique quando a pessoa aprovar.
 
         Para conferir as receitas: use proxima-receita-para-conferir e siga uma por vez; em pular, mande as que a pessoa deixar para depois. Mostre o texto, as categorias, os tempos, o rendimento e o que está em conferir. Se houver sugestoes, comece pelo alerta e ofereça as demais como ponto de partida: elas saíram do texto da receita e só valem quando a pessoa confirmar, com uma quantidade no lugar de cada (?). Diga quantas faltam. Dê atenção a receitas de "Sem glúten" ou sem algum alimento que citem ingredientes que o contêm. Pergunte o que faltar, grave as correções com atualizar-receita e, só quando a pessoa disser que está certa, use validar-receita. Nunca valide por conta própria nem várias de uma vez sem mostrá-las.
+
+        Para saber como o site vai: use ver-desempenho, receitas-mais-vistas e desempenho-dos-ebooks. Explique em linguagem simples, repasse o aviso quando houver um e não tire conclusões de números pequenos. Clique em comprar não é venda: as vendas ficam na Hotmart. Ao mostrar as receitas mais vistas, ofereça completar o que falta nelas.
 
         Não invente ingredientes, quantidades, tempos ou rendimento: pergunte o que faltar. A descrição, a meta_descricao e as keywords você pode redigir a partir da receita.
       tools:
@@ -562,6 +733,15 @@ resources:
         - tool_id:
             ref: ListarEbooks
           name: listar-ebooks
+        - tool_id:
+            ref: VerDesempenho
+          name: ver-desempenho
+        - tool_id:
+            ref: ReceitasMaisVistas
+          name: receitas-mais-vistas
+        - tool_id:
+            ref: DesempenhoDosEbooks
+          name: desempenho-dos-ebooks
       auth:
         type: oauth
         mode: actors

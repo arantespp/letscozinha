@@ -1,5 +1,6 @@
 import {
   Refusal,
+  list,
   listAll,
   unwrap,
   type Context,
@@ -7,6 +8,12 @@ import {
   type Metadata,
 } from './api';
 import { decodeBase64, getJpegSize } from './jpeg';
+import {
+  getEbooksPerformance,
+  getOverview,
+  getTopRecipes,
+  type PerformanceInput,
+} from './performance';
 import {
   getOpenSuggestions,
   getPublishProblems,
@@ -40,30 +47,17 @@ type RecipeFields = {
   fotos?: { url: string; alt?: string }[];
 };
 
-type Input = RecipeFields & {
-  acao: string;
-  slug?: string;
-  busca?: string;
-  categoria?: string;
-  situacao?: 'publicada' | 'rascunho';
-  validada?: boolean;
-  /** Slugs que a pessoa deixou para depois */
-  pular?: string[];
-  limite?: number;
-  quantidade?: number;
-};
-
-const list = ({ naturali, project_id }: Context, dir: string) =>
-  listAll<Doc>((cursor) =>
-    naturali.documents.listDocuments({
-      path: { project_id },
-      query: {
-        path_prefix: dir,
-        limit: 100,
-        ...(cursor ? { cursor } : {}),
-      },
-    })
-  );
+type Input = RecipeFields &
+  PerformanceInput & {
+    acao: string;
+    busca?: string;
+    categoria?: string;
+    situacao?: 'publicada' | 'rascunho';
+    validada?: boolean;
+    /** Slugs que a pessoa deixou para depois */
+    pular?: string[];
+    quantidade?: number;
+  };
 
 const findRecipe = async (context: Context, slug = ''): Promise<Doc> => {
   const { naturali, project_id } = context;
@@ -527,6 +521,10 @@ const actions = {
       slug: metadata.slug,
       preco: metadata.preco,
     })),
+
+  'ver-desempenho': getOverview,
+  'receitas-mais-vistas': getTopRecipes,
+  'desempenho-dos-ebooks': getEbooksPerformance,
 };
 
 /**
