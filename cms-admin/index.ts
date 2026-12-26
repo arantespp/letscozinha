@@ -7,7 +7,12 @@ import {
   type Metadata,
 } from './api';
 import { decodeBase64, getJpegSize } from './jpeg';
-import { getPublishProblems, getTextProblems, toSlug } from './validation';
+import {
+  getPublishProblems,
+  getTextProblems,
+  getWarnings,
+  toSlug,
+} from './validation';
 import {
   PHOTOS_DIR,
   buildRecipeContent,
@@ -39,6 +44,7 @@ type Input = RecipeFields & {
   busca?: string;
   categoria?: string;
   situacao?: 'publicada' | 'rascunho';
+  validada?: boolean;
   limite?: number;
   quantidade?: number;
 };
@@ -77,6 +83,7 @@ const summarize = ({ title, metadata }: Doc) => ({
   nome: title,
   slug: metadata.slug,
   situacao: metadata.rascunho ? 'rascunho' : 'publicada',
+  validada: !!metadata.validada_em,
   categorias: metadata.categorias ?? [],
   fotos: metadata.imagens?.length ?? 0,
   atualizada_em: metadata.atualizado_em,
@@ -84,6 +91,7 @@ const summarize = ({ title, metadata }: Doc) => ({
 
 const describe = async (doc: Doc) => {
   const { metadata } = doc;
+  const problems = await getPublishProblems(doc);
 
   return {
     ...summarize(doc),
@@ -101,8 +109,11 @@ const describe = async (doc: Doc) => {
       alt: alt ?? '',
     })),
     ...(metadata.rascunho
-      ? { falta_para_publicar: await getPublishProblems(doc) }
+      ? { falta_para_publicar: problems }
       : { endereco: `${BASE_URL}/receitas/${metadata.slug}` }),
+    ...(metadata.validada_em
+      ? {}
+      : { conferir: [...problems, ...(await getWarnings(doc))] }),
   };
 };
 
@@ -153,6 +164,22 @@ const pickMetadata = (input: RecipeFields): Partial<Metadata> =>
     ).flatMap((key) => (input[key] === undefined ? [] : [[key, input[key]]]))
   );
 
+/** Se a edição muda o que a pessoa conferiu ao validar. */
+const changesRecipe = (doc: Doc, input: RecipeFields) => {
+  const { metadata } = doc;
+
+  return (
+    (input.nome !== undefined && input.nome.trim() !== doc.title) ||
+    (input.receita !== undefined &&
+      input.receita.trim() !== getDocumentBody(doc.content)) ||
+    (['tempo_preparo_min', 'tempo_cozimento_min', 'rendimento'] as const).some(
+      (key) => input[key] !== undefined && input[key] !== metadata[key]
+    ) ||
+    (input.categorias !== undefined &&
+      input.categorias.join() !== (metadata.categorias ?? []).join())
+  );
+};
+
 /** Grava a receita refazendo o texto de busca, que repete campos dela. */
 const save = async (
   context: Context,
@@ -161,12 +188,16 @@ const save = async (
 ) => {
   const { naturali, project_id } = context;
   const title = changes.nome ?? doc.title;
-  const { mostrar_ebook, ...rest } = {
+  const { mostrar_ebook, validada_em, ...rest } = {
     ...doc.metadata,
-    ...changes.metadata,
     atualizado_em: new Date().toISOString(),
+    ...changes.metadata,
   };
-  const metadata: Metadata = mostrar_ebook ? { ...rest, mostrar_ebook } : rest;
+  const metadata: Metadata = {
+    ...rest,
+    ...(mostrar_ebook ? { mostrar_ebook } : {}),
+    ...(validada_em ? { validada_em } : {}),
+  };
   const content = buildRecipeContent({
     nome: title,
     descricao: metadata.descricao ?? '',
@@ -197,7 +228,9 @@ const actions = {
           terms.every((term) => text.includes(term)) &&
           (!input.categoria ||
             metadata.categorias?.includes(input.categoria)) &&
-          (!input.situacao || input.situacao === situacao)
+          (!input.situacao || input.situacao === situacao) &&
+          (input.validada === undefined ||
+            input.validada === !!metadata.validada_em)
         );
       })
       .sort((a, b) =>
@@ -313,7 +346,29 @@ const actions = {
       refuse(after.filter((problem) => !before.includes(problem)));
     }
 
-    return save(context, doc, { nome, receita, metadata });
+    return save(context, doc, {
+      nome,
+      receita,
+      metadata: {
+        ...metadata,
+        // A validação vale para a receita como a pessoa a conferiu
+        ...(changesRecipe(doc, input) ? { validada_em: undefined } : {}),
+      },
+    });
+  },
+
+  'validar-receita': async (context: Context, input: Input) => {
+    const doc = await findRecipe(context, input.slug);
+    const validada = input.validada ?? true;
+    if (validada) refuse(await getPublishProblems(doc));
+
+    return save(context, doc, {
+      metadata: {
+        validada_em: validada ? new Date().toISOString() : undefined,
+        // O conteúdo não mudou, e a página mostra esta data
+        atualizado_em: doc.metadata.atualizado_em,
+      },
+    });
   },
 
   'publicar-receita': async (context: Context, input: Input) => {
