@@ -251,6 +251,69 @@ describe('MCP de admin', () => {
     ).toMatchObject({ validada: false });
   });
 
+  test('entrega as pendentes por urgência, com as sugestões', async () => {
+    const { call, docs } = createProject();
+    const pudim = docs.at(-1)!;
+    const add = (slug: string, metadata: Partial<Metadata>, content = TEXT) =>
+      docs.push({
+        ...structuredClone(pudim),
+        id: slug,
+        path: `/receitas/${slug}.md`,
+        title: slug,
+        content,
+        metadata: { ...structuredClone(pudim.metadata), slug, ...metadata },
+      });
+    add('forno', { sugestoes: { tempo_cozimento: '40 min de forno' } });
+    add(
+      'lista',
+      { sugestoes: { ingredientes: '- ovos (?)', rendimento: '8 fatias' } },
+      '## Modo de preparo\n\nBata os ovos.'
+    );
+    add('aveia', { sugestoes: { alerta: 'Leva aveia.' } });
+    const next = (input = {}) => call('proxima-receita-para-conferir', input);
+
+    expect(await next()).toMatchObject({
+      faltam: 4,
+      validadas: 0,
+      receita: { slug: 'aveia', sugestoes: { alerta: 'Leva aveia.' } },
+    });
+    expect(
+      (await call('listar-receitas', { validada: false })).receitas[0]
+    ).not.toHaveProperty('sugestoes');
+
+    // O alerta continua depois de uma correção e some com a validação
+    const fixed = await call('atualizar-receita', {
+      slug: 'aveia',
+      rendimento: '2 porções',
+    });
+    expect(fixed.sugestoes).toEqual({ alerta: 'Leva aveia.' });
+    const validated = await call('validar-receita', { slug: 'aveia' });
+    expect(validated).not.toHaveProperty('sugestoes');
+    expect(docs.at(-1)!.metadata).not.toHaveProperty('sugestoes');
+
+    expect(await next()).toMatchObject({
+      faltam: 3,
+      validadas: 1,
+      receita: { slug: 'lista' },
+    });
+    // A sugestão aproveitada sai; a que falta fica
+    const withList = await call('atualizar-receita', {
+      slug: 'lista',
+      receita: TEXT,
+    });
+    expect(withList.sugestoes).toEqual({ rendimento: '8 fatias' });
+
+    expect(await next({ pular: ['lista', 'forno'] })).toMatchObject({
+      faltam: 3,
+      receita: { slug: 'pudim' },
+    });
+    expect(await next({ pular: ['lista', 'forno', 'pudim'] })).toEqual({
+      faltam: 3,
+      validadas: 1,
+      receita: null,
+    });
+  });
+
   test('não valida receita com problema', async () => {
     const { call, docs } = createProject();
     docs.at(-1)!.content = 'Bata os ovos.';
@@ -427,6 +490,11 @@ describe('desempenho do site', () => {
 });
 
 describe('getTextProblems', () => {
+  test('recusa quantidade que ainda é uma pergunta', async () => {
+    const [problem] = await getTextProblems(TEXT.replace('2 ovos', 'ovos (?)'));
+    expect(problem).toContain('(?)');
+  });
+
   test.each([
     [TEXT, 0],
     ['Bata os ovos.', 2],

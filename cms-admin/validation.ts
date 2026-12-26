@@ -1,4 +1,4 @@
-import type { Doc } from './api';
+import type { Doc, Suggestions } from './api';
 import { BODY_MARKER, getDocumentBody } from '../src/cms/naturaliDocument';
 import { parseRecipe } from '../src/methods/parseRecipe';
 
@@ -39,6 +39,9 @@ export const getTextProblems = async (receita: string): Promise<string[]> => {
     ...(/[<{}]/.test(receita) || receita.includes(BODY_MARKER)
       ? ['Não use os caracteres "<", "{" e "}" no texto.']
       : []),
+    ...(receita.includes('(?)')
+      ? ['Troque cada "(?)" pela quantidade que a pessoa disser.']
+      : []),
     ...(/^\s*(?:import|export)\b/m.test(receita)
       ? ['Nenhuma linha pode começar com "import" ou "export".']
       : []),
@@ -59,6 +62,39 @@ export const getWarnings = async (doc: Doc): Promise<string[]> => {
       : []),
     ...(metadata.rendimento || recipeYield ? [] : ['Sem rendimento.']),
   ];
+};
+
+/** As sugestões que a receita ainda não aproveitou. */
+export const getOpenSuggestions = async (
+  doc: Doc
+): Promise<Suggestions | undefined> => {
+  const { metadata } = doc;
+  if (!metadata.sugestoes) return undefined;
+
+  const { ingredients, recipeYield } = await parseRecipe(
+    getDocumentBody(doc.content)
+  );
+  const { alerta, ingredientes, tempo_cozimento, rendimento } =
+    metadata.sugestoes;
+  const open: Suggestions = {
+    ...(alerta ? { alerta } : {}),
+    ...(ingredientes && ingredients.length === 0 ? { ingredientes } : {}),
+    ...(tempo_cozimento && metadata.tempo_cozimento_min === undefined
+      ? { tempo_cozimento }
+      : {}),
+    ...(rendimento && !metadata.rendimento && !recipeYield
+      ? { rendimento }
+      : {}),
+  };
+
+  return Object.keys(open).length > 0 ? open : undefined;
+};
+
+/** Ordem de conferência: alertas, sem ingredientes, outras sugestões, o resto. */
+export const getUrgency = ({ metadata: { sugestoes } }: Doc) => {
+  if (sugestoes?.alerta) return 0;
+  if (sugestoes?.ingredientes) return 1;
+  return sugestoes ? 2 : 3;
 };
 
 /** O que falta para a receita ir ao ar. */

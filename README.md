@@ -57,7 +57,7 @@ A chave do naturali usa a política `Read only` mais uma com `embeddings:CreateE
 - **Tailwind CSS** com tema centralizado (design tokens em `globals.css`)
 - **naturali** - CMS (`src/cms/naturali.ts`): cada conteúdo é um documento em `/receitas`, `/categorias`, `/ebooks` ou `/paginas`, com o corpo em Markdown e os campos em `metadata`; a busca e as recomendações também saem dele
   - **Busca** (`src/cms/recipeSearch.ts`): "sem X" exclui receitas que citam o ingrediente; glúten, lactose, ovo e outros alergênicos exigem que a receita declare que não os tem; "jantar", "leve" e "dias frios" usam as categorias, então uma receita mal categorizada não aparece nelas; resultados pouco parecidos são cortados
-- **MCP de admin** - cadastro de receitas no naturali pelo Claude (`cms-admin/`, descrito abaixo)
+- **MCP de admin** - cadastro de receitas no naturali em conversa com um assistente de IA (`cms-admin/`, descrito abaixo)
 - **Listmonk** - newsletter, via rota interna `/api/subscribe`
 - **Layout compartilhado** - `_app.tsx` renderiza header, footer e o `LayoutAside` quando a página retorna `asideData` em `getStaticProps`
 
@@ -77,10 +77,11 @@ cms-admin/                # MCP de admin: função e template do naturali
 
 ### MCP de Admin
 
-As receitas do naturali são cadastradas em conversa com o Claude, por um
-servidor MCP hospedado no próprio naturali. Para conectar, adicione a URL dele
-(saída `McpUrl` do deploy) como conector personalizado no Claude e entre com o
-código enviado ao seu e-mail.
+As receitas do naturali são cadastradas em conversa com um assistente de IA que
+aceite servidores MCP com login, como o Claude, por um servidor hospedado no
+próprio naturali. Para conectar, adicione a URL dele (saída `McpUrl` do deploy)
+como conector personalizado no assistente e entre com o código enviado ao seu
+e-mail.
 
 Só entra quem está cadastrado: cada pessoa é um _actor_ do projeto no naturali
 com `external_id` igual a `email:<endereço>`. Apagar o _actor_ retira o acesso.
@@ -88,6 +89,7 @@ com `external_id` igual a `email:<endereço>`. Apagar o _actor_ retira o acesso.
 - **Rascunho antes de publicar**: `criar-receita` grava com `rascunho: true`, que o site ignora. `publicar-receita` recusa uma receita sem descrição, resumo, categoria, foto, lista de ingredientes ou passos que o site consiga ler
 - **Tempos e rendimento**: ficam em `metadata` (`tempo_preparo_min`, `tempo_cozimento_min`, em minutos, e `rendimento`), aparecem na página e vão para os dados estruturados. Sem `rendimento`, vale o que estiver escrito no texto da receita
 - **Validação**: `validar-receita` grava `validada_em` depois que uma pessoa confere a receita; `listar-receitas` com `validada: false` traz as que faltam. Mudar nome, texto, categorias, tempos ou rendimento desfaz a marca. O site não a usa
+- **Conferência**: `proxima-receita-para-conferir` traz uma receita pendente por vez, das mais urgentes às menos, com as sugestões de `metadata.sugestoes` (`alerta`, `ingredientes`, `tempo_cozimento`, `rendimento`). O site não as mostra; cada uma sai quando a receita ganha o dado, e todas saem ao validar. Texto com `(?)`, a marca de quantidade desconhecida, é recusado
 - **Nada é apagado**: `despublicar-receita` devolve a receita a rascunho, e o naturali guarda as versões anteriores
 - **Fotos**: `preparar-envio-de-fotos` cria um link de `/enviar-fotos`, onde a pessoa escolhe as fotos; o navegador as reduz e envia direto ao naturali. O site as serve em `/fotos/<id>.jpg`
 - **Acesso**: a função só grava em `/receitas` e `/fotos`
