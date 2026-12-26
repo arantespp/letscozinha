@@ -3,6 +3,13 @@ import type { Ebook } from './ebooks';
 import type { Recipe, SimplifiedRecipe } from './recipes';
 import type { CMSImage, CMSMeta } from './types';
 import { PHOTOS_DIR, getDocumentBody } from './naturaliDocument';
+import {
+  dropDissimilar,
+  matchesIntents,
+  meetsRestrictions,
+  parseSearch,
+  words,
+} from './recipeSearch';
 
 /**
  * Provedor de conteúdo no naturali. Cada conteúdo é um documento: corpo em
@@ -387,14 +394,21 @@ export const getPoliticas = async () => {
   };
 };
 
+type KnowledgeResult = {
+  document_id: string;
+  content: string;
+  similarity_score: number;
+};
+
 const searchKnowledge = async (args: {
   dir: string;
   query?: string;
+  document_ids?: string[];
   similar_to_document_id?: string;
   limit: number;
 }) => {
   const { dir, ...search } = args;
-  const { results } = await request<{ results: { document_id: string }[] }>(
+  const { results } = await request<{ results: KnowledgeResult[] }>(
     '/knowledge/search',
     {
       ...search,
@@ -404,16 +418,8 @@ const searchKnowledge = async (args: {
     }
   );
 
-  return [...new Set(results.map(({ document_id }) => document_id))];
+  return results;
 };
-
-const normalize = (text: string) =>
-  text
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .toLowerCase();
-
-const words = (text: string) => normalize(text).split(/[^a-z0-9]+/);
 
 /**
  * Posição da receita na busca textual: 0 quando todo termo inicia uma palavra
@@ -424,7 +430,7 @@ export const rankTextMatch = (args: {
   nome: string;
   outros: string;
 }): 0 | 1 | null => {
-  const terms = words(args.search).filter(Boolean);
+  const terms = words(args.search);
   if (terms.length === 0) return null;
 
   const matches = (text: string) => {
@@ -438,9 +444,13 @@ export const rankTextMatch = (args: {
   return matches(`${args.nome} ${args.outros}`) ? 1 : null;
 };
 
+/** Máximo que a API devolve por busca */
+const MAX_SEARCH_RESULTS = 100;
+
 /**
- * Busca textual em memória (sem acento, por início de palavra) e, se ela não
- * preencher o limite, busca semântica do naturali para completar.
+ * Busca textual em memória (sem acento, por início de palavra), completada pela
+ * busca semântica do naturali. As intenções ("jantar", "leve") vêm das
+ * categorias e as restrições ("sem carne"), do texto da receita.
  */
 export const searchRecipes = async (args: {
   search: string;
@@ -448,38 +458,95 @@ export const searchRecipes = async (args: {
 }): Promise<Recipe[]> => {
   const docs = await getDocs();
   const recipes = recipeDocs(docs);
+  const { text, intents, restrictions } = parseSearch(args.search);
 
-  const textual = recipes
-    .map((doc) => ({
-      doc,
-      rank: rankTextMatch({
-        search: args.search,
-        nome: doc.title,
-        outros: `${doc.metadata.keywords ?? ''} ${doc.metadata.descricao ?? ''}`,
-      }),
-    }))
-    .filter(({ rank }) => rank !== null)
-    .sort((a, b) => a.rank! - b.rank!)
-    .map(({ doc }) => doc);
+  const resumo = ({ metadata }: Doc) =>
+    `${metadata.keywords ?? ''} ${metadata.descricao ?? ''}`;
+  const isIntended = ({ metadata }: Doc) =>
+    matchesIntents({ intents, categorias: metadata.categorias ?? [] });
 
-  const semantic =
-    textual.length >= args.limit
+  const rankByText = (search: string) =>
+    recipes
+      .map((doc) => ({
+        doc,
+        rank: rankTextMatch({ search, nome: doc.title, outros: resumo(doc) }),
+      }))
+      .filter(({ rank }) => rank !== null)
+      .sort((a, b) => a.rank! - b.rank!)
+      .map(({ doc }) => doc);
+
+  const isAllowed = (doc: Doc, content: string) =>
+    meetsRestrictions({
+      restrictions,
+      recipe: {
+        title: doc.title,
+        resumo: resumo(doc),
+        categorias: doc.metadata.categorias ?? [],
+        content,
+      },
+    });
+
+  // Sem o corpo, a receita só pode ser reprovada pelo que a listagem já diz
+  const pool = recipes.filter(
+    (doc) => isAllowed(doc, '') && (text !== '' || isIntended(doc))
+  );
+  const textual = rankByText(text).filter((doc) => pool.includes(doc));
+
+  const results =
+    pool.length === 0 ||
+    (textual.length >= args.limit && restrictions.length === 0)
       ? []
       : await searchKnowledge({
           dir: '/receitas',
-          query: args.search,
-          limit: args.limit,
+          query: text || intents.at(-1)?.query || args.search,
+          // Com mais candidatas que isso, a API não devolveria todas mesmo
+          ...(pool.length <= MAX_SEARCH_RESULTS
+            ? { document_ids: pool.map(({ id }) => id) }
+            : {}),
+          limit: MAX_SEARCH_RESULTS,
         }).catch((error) => {
           console.error('naturali search error:', error);
           return [];
         });
 
-  const found = new Set([
-    ...textual,
-    ...semantic.flatMap((id) => recipes.filter((doc) => doc.id === id)),
-  ]);
+  const contents = new Map(
+    results.map((item) => [item.document_id, item.content])
+  );
+  // Corta os pouco parecidos depois das restrições, para comparar só o que resta
+  const allowed = results.flatMap((item) =>
+    pool
+      .filter(
+        (doc) => doc.id === item.document_id && isAllowed(doc, item.content)
+      )
+      .map((doc) => ({ doc, similarity_score: item.similarity_score }))
+  );
+  const similar = text ? dropDissimilar(allowed) : allowed;
+  // Nada parecido respeita a restrição: vale mais mostrar o que a respeita
+  const semantic = (
+    similar.length === 0 && restrictions.length > 0 ? allowed : similar
+  ).map(({ doc }) => doc);
 
-  return [...found].slice(0, args.limit).map((doc) => toRecipe(doc, docs));
+  const candidates = [
+    ...new Set([...textual, ...semantic, ...(text ? [] : pool)]),
+  ];
+  const ranked = [
+    ...candidates.filter(isIntended),
+    ...candidates.filter((doc) => !isIntended(doc)),
+  ];
+
+  const found: Doc[] = [];
+  for (const doc of ranked) {
+    if (found.length >= args.limit) break;
+
+    if (
+      restrictions.length === 0 ||
+      isAllowed(doc, contents.get(doc.id) ?? (await getBody(doc)))
+    ) {
+      found.push(doc);
+    }
+  }
+
+  return found.map((doc) => toRecipe(doc, docs));
 };
 
 /**
@@ -495,13 +562,15 @@ const searchSimilar = async (args: {
     (doc) => doc.metadata.slug === args.recipe.slug
   );
 
-  return source
-    ? searchKnowledge({
-        dir: args.dir,
-        similar_to_document_id: source.id,
-        limit: args.limit,
-      })
-    : [];
+  if (!source) return [];
+
+  const results = await searchKnowledge({
+    dir: args.dir,
+    similar_to_document_id: source.id,
+    limit: args.limit,
+  });
+
+  return [...new Set(results.map(({ document_id }) => document_id))];
 };
 
 export const searchSimilarRecipes = async (recipe: Recipe) => {
