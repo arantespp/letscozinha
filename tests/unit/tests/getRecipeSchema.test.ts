@@ -196,6 +196,50 @@ test('getRecipeSchema for recipe87, without images, should omit image', async ()
   expect(schema).not.toHaveProperty('image');
 });
 
+describe('tempos e rendimento', () => {
+  const recipe = {
+    ...recipe79,
+    receita:
+      '## Ingredientes\n\n- 1 ovo\n\n## Modo de preparo\n\nUm.\n\n_Rendimento: 6 bolinhos._',
+  };
+
+  test('o campo vale mais que o texto, e o total soma os dois tempos', async () => {
+    expect(
+      await getRecipeSchema({
+        ...recipe,
+        tempo_preparo_min: 20,
+        tempo_cozimento_min: 70,
+        rendimento: '4 porções',
+      })
+    ).toMatchObject({
+      prepTime: 'PT20M',
+      cookTime: 'PT1H10M',
+      totalTime: 'PT1H30M',
+      recipeYield: '4 porções',
+    });
+  });
+
+  test('sem cozimento, o total é o preparo', async () => {
+    const schema = await getRecipeSchema({
+      ...recipe,
+      tempo_preparo_min: 60,
+      tempo_cozimento_min: 0,
+    });
+    expect(schema).toMatchObject({
+      prepTime: 'PT1H',
+      totalTime: 'PT1H',
+      recipeYield: '6 bolinhos',
+    });
+    expect(schema).not.toHaveProperty('cookTime');
+  });
+
+  test('com um só dos tempos, não inventa o total', async () => {
+    const schema = await getRecipeSchema({ ...recipe, tempo_preparo_min: 20 });
+    expect(schema).toHaveProperty('prepTime');
+    expect(schema).not.toHaveProperty('totalTime');
+  });
+});
+
 test('receita exclusiva só expõe os passos do preview', async () => {
   const schema = await getRecipeSchema({
     ...recipe79,
@@ -206,6 +250,9 @@ test('receita exclusiva só expõe os passos do preview', async () => {
     imagens: [],
     categorias: [],
     mostrar_ebook: ebook,
+    tempo_preparo_min: 20,
+    tempo_cozimento_min: 40,
+    rendimento: '6 bolinhos',
   });
 
   expect(schema).toMatchObject({
@@ -217,5 +264,6 @@ test('receita exclusiva só expõe os passos do preview', async () => {
   });
   expect(schema).not.toHaveProperty('recipeIngredient');
   expect(schema).not.toHaveProperty('recipeYield');
+  expect(schema).not.toHaveProperty('totalTime');
   expect(schema).not.toHaveProperty('recipeCategory');
 });

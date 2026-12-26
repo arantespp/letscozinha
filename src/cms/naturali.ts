@@ -1,3 +1,4 @@
+import type { RecipeTimes } from '../methods/recipeTimes';
 import type { Category, CategoryForCard } from './categories';
 import type { Ebook } from './ebooks';
 import type { Recipe, SimplifiedRecipe } from './recipes';
@@ -38,6 +39,7 @@ type Metadata = {
   imagens?: CMSImage[];
   instagram_posts?: string[];
   mostrar_ebook?: string;
+  rendimento?: string;
   /** Receita que o admin ainda não publicou */
   rascunho?: boolean;
   subtitulo?: string;
@@ -51,7 +53,7 @@ type Metadata = {
   resumo?: string;
   receitas_favoritas?: string[];
   ebooks_favoritos?: string[];
-};
+} & RecipeTimes;
 
 type Doc = {
   id: string;
@@ -213,6 +215,14 @@ const toRecipe = (doc: Doc, docs: Doc[], receita = ''): Recipe => {
         }))
     ),
     ...(ebook ? { mostrar_ebook: toEbook(ebook) } : {}),
+    // Next.js recusa `undefined` em props
+    ...Object.fromEntries(
+      (
+        ['tempo_preparo_min', 'tempo_cozimento_min', 'rendimento'] as const
+      ).flatMap((key) =>
+        metadata[key] === undefined ? [] : [[key, metadata[key]]]
+      )
+    ),
   };
 };
 

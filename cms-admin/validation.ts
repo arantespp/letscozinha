@@ -1,5 +1,6 @@
 import type { Doc } from './api';
 import { BODY_MARKER, getDocumentBody } from '../src/cms/naturaliDocument';
+import { parseRecipe } from '../src/methods/parseRecipe';
 
 export const toSlug = (nome: string) =>
   nome
@@ -15,28 +16,41 @@ const hasSection = (receita: string, title: string) =>
 /**
  * Problemas do texto da receita. O site o compila como MDX, que executa código
  * entre chaves e em linhas `import`/`export` e quebra com `<`: nada disso entra.
+ * Ingredientes e passos precisam ser lidos pelo mesmo leitor que os mostra.
  */
-export const getTextProblems = (receita: string): string[] => [
-  ...(hasSection(receita, 'Ingredientes')
-    ? []
-    : ['Falta o título "## Ingredientes", seguido de uma lista com "- ".']),
-  ...(hasSection(receita, 'Modo de preparo')
-    ? []
-    : ['Falta o título "## Modo de preparo", com um passo por parágrafo.']),
-  ...(/[<{}]/.test(receita) || receita.includes(BODY_MARKER)
-    ? ['Não use os caracteres "<", "{" e "}" no texto.']
-    : []),
-  ...(/^\s*(?:import|export)\b/m.test(receita)
-    ? ['Nenhuma linha pode começar com "import" ou "export".']
-    : []),
-];
+export const getTextProblems = async (receita: string): Promise<string[]> => {
+  const { ingredients, sections } = await parseRecipe(receita);
+
+  return [
+    ...(!hasSection(receita, 'Ingredientes')
+      ? ['Falta o título "## Ingredientes", seguido de uma lista com "- ".']
+      : ingredients.length > 0
+        ? []
+        : [
+            'Não encontrei os ingredientes: em "## Ingredientes", escreva cada um em uma linha com "- " e use "###" para as partes.',
+          ]),
+    ...(!hasSection(receita, 'Modo de preparo')
+      ? ['Falta o título "## Modo de preparo", com um passo por parágrafo.']
+      : sections.length > 0
+        ? []
+        : [
+            'Não encontrei os passos: escreva-os logo abaixo de "## Modo de preparo" e use "###", e não "##", para as partes.',
+          ]),
+    ...(/[<{}]/.test(receita) || receita.includes(BODY_MARKER)
+      ? ['Não use os caracteres "<", "{" e "}" no texto.']
+      : []),
+    ...(/^\s*(?:import|export)\b/m.test(receita)
+      ? ['Nenhuma linha pode começar com "import" ou "export".']
+      : []),
+  ];
+};
 
 /** O que falta para a receita ir ao ar. */
-export const getPublishProblems = (doc: Doc): string[] => {
+export const getPublishProblems = async (doc: Doc): Promise<string[]> => {
   const { metadata } = doc;
 
   return [
-    ...getTextProblems(getDocumentBody(doc.content)),
+    ...(await getTextProblems(getDocumentBody(doc.content))),
     ...(metadata.descricao ? [] : ['Falta a descrição.']),
     ...(metadata.meta_descricao
       ? []

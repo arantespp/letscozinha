@@ -26,6 +26,9 @@ type RecipeFields = {
   instagram_posts?: string[];
   /** Slug do e-book que contém a receita; vazio a torna aberta */
   mostrar_ebook?: string;
+  tempo_preparo_min?: number;
+  tempo_cozimento_min?: number;
+  rendimento?: string;
   /** As fotos que ficam, na ordem; a primeira é a capa */
   fotos?: { url: string; alt?: string }[];
 };
@@ -79,9 +82,8 @@ const summarize = ({ title, metadata }: Doc) => ({
   atualizada_em: metadata.atualizado_em,
 });
 
-const describe = (doc: Doc) => {
+const describe = async (doc: Doc) => {
   const { metadata } = doc;
-  const problems = getPublishProblems(doc);
 
   return {
     ...summarize(doc),
@@ -91,12 +93,15 @@ const describe = (doc: Doc) => {
     receita: getDocumentBody(doc.content),
     instagram_posts: metadata.instagram_posts ?? [],
     mostrar_ebook: metadata.mostrar_ebook ?? '',
+    tempo_preparo_min: metadata.tempo_preparo_min,
+    tempo_cozimento_min: metadata.tempo_cozimento_min,
+    rendimento: metadata.rendimento ?? '',
     fotos: (metadata.imagens ?? []).map(({ url, alt }) => ({
       url,
       alt: alt ?? '',
     })),
     ...(metadata.rascunho
-      ? { falta_para_publicar: problems }
+      ? { falta_para_publicar: await getPublishProblems(doc) }
       : { endereco: `${BASE_URL}/receitas/${metadata.slug}` }),
   };
 };
@@ -141,6 +146,9 @@ const pickMetadata = (input: RecipeFields): Partial<Metadata> =>
         'categorias',
         'instagram_posts',
         'mostrar_ebook',
+        'tempo_preparo_min',
+        'tempo_cozimento_min',
+        'rendimento',
       ] as const
     ).flatMap((key) => (input[key] === undefined ? [] : [[key, input[key]]]))
   );
@@ -213,7 +221,7 @@ const actions = {
     const receita = input.receita ?? '';
     const slug = toSlug(nome);
     if (!slug) throw new Refusal('Informe o nome da receita.');
-    refuse(getTextProblems(receita));
+    refuse(await getTextProblems(receita));
 
     const [names, recipes] = await Promise.all([
       getCategoryNames(context, input.categorias ?? []),
@@ -255,7 +263,8 @@ const actions = {
   },
 
   'atualizar-receita': async (context: Context, input: Input) => {
-    if (input.receita !== undefined) refuse(getTextProblems(input.receita));
+    if (input.receita !== undefined)
+      refuse(await getTextProblems(input.receita));
     const nome = input.nome?.trim();
     if (nome === '') throw new Refusal('O nome não pode ficar vazio.');
 
@@ -295,8 +304,8 @@ const actions = {
 
     // No ar, a receita não pode perder o que é exigido para publicar
     if (!doc.metadata.rascunho) {
-      const before = getPublishProblems(doc);
-      const after = getPublishProblems({
+      const before = await getPublishProblems(doc);
+      const after = await getPublishProblems({
         ...doc,
         content: receita ?? doc.content,
         metadata: { ...doc.metadata, ...metadata },
@@ -310,7 +319,7 @@ const actions = {
   'publicar-receita': async (context: Context, input: Input) => {
     const doc = await findRecipe(context, input.slug);
     if (!doc.metadata.rascunho) return describe(doc);
-    refuse(getPublishProblems(doc));
+    refuse(await getPublishProblems(doc));
 
     const now = new Date().toISOString();
     // A data da página é a da primeira publicação, não a do rascunho

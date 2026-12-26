@@ -27,6 +27,7 @@ import { getMetaDescription } from 'src/methods/getMetaDescription';
 import { getUrl } from 'src/methods/getUrl';
 import { formatPrice } from 'src/methods/formatPrice';
 import { remarkRecipeSteps } from 'src/methods/remarkRecipeSteps';
+import type { RecipeTimes } from 'src/methods/recipeTimes';
 import { getNotFound } from 'src/methods/pageFailure';
 import {
   getVisibleRecipe,
@@ -48,6 +49,7 @@ type Props = {
     ingredientsCount: number;
     stepsCount: number;
     recipeYield?: string;
+    times: RecipeTimes;
   } | null;
   letsNome: string;
   similarRecipes: RecipeForCard[];
@@ -123,6 +125,7 @@ export default function RecipePage({
               ingredientsCount={summary?.ingredientsCount ?? 0}
               stepsCount={summary?.stepsCount ?? 0}
               recipeYield={summary?.recipeYield}
+              times={summary?.times}
             />
             {recipe.categorias && recipe.categorias.length > 0 && (
               <div className="flex flex-wrap gap-xs">
@@ -260,7 +263,8 @@ export const getStaticProps: GetStaticProps<Props> = async ({ params }) => {
   }
 
   const isExclusive = checkExclusiveRecipe(recipe);
-  const { ingredients, sections, ...visible } = await getVisibleRecipe(recipe);
+  const { ingredients, sections, recipeYield, ...times } =
+    await getVisibleRecipe(recipe);
   const steps = sections.flatMap((section) => section.steps);
 
   const [
@@ -307,7 +311,8 @@ export const getStaticProps: GetStaticProps<Props> = async ({ params }) => {
         : {
             ingredientsCount: ingredients.length,
             stepsCount: steps.length,
-            ...visible,
+            ...(recipeYield ? { recipeYield } : {}),
+            times,
           },
       letsNome:
         letsResult.status === 'fulfilled'

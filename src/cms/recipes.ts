@@ -1,5 +1,6 @@
 import * as naturali from './naturali';
 import type { Ebook } from './ebooks';
+import type { RecipeTimes } from '../methods/recipeTimes';
 import type { CMSData, CMSImages, CMSMeta } from './types';
 
 export {
@@ -31,7 +32,8 @@ export type RecipeAttributes = {
     slug: string;
   }[];
   mostrar_ebook?: Ebook;
-};
+  rendimento?: string;
+} & RecipeTimes;
 
 export type Recipe = CMSData<RecipeAttributes>;
 

@@ -4,6 +4,7 @@ import type { Recipe } from 'src/cms/recipes';
 import { WEBSITE_NAME } from 'src/constants';
 import { getUrl } from './getUrl';
 import { getVisibleRecipe } from './publicContent';
+import { getTimeLabels } from './recipeTimes';
 
 /**
  * Versões em Markdown das páginas, para assistentes de IA. Mostram o mesmo
@@ -42,7 +43,7 @@ export const getRecipeMarkdown = async (args: {
 }) => {
   const { recipe, author, similarRecipes = [] } = args;
   const ebook = recipe.mostrar_ebook ?? args.ebook;
-  const { sections } = await getVisibleRecipe(recipe);
+  const { sections, recipeYield, ...visible } = await getVisibleRecipe(recipe);
 
   const body = recipe.mostrar_ebook
     ? [
@@ -60,6 +61,8 @@ export const getRecipeMarkdown = async (args: {
       ...(author ? [`- Autora: ${author}`] : []),
       `- Publicada em: ${formatDate(recipe.createdAt)}`,
       `- Atualizada em: ${formatDate(recipe.updatedAt)}`,
+      ...getTimeLabels(visible).map((label) => `- ${label}`),
+      ...(recipeYield ? [`- Rendimento: ${recipeYield}`] : []),
       ...(recipe.categorias?.length
         ? [
             `- Categorias: ${recipe.categorias
