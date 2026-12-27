@@ -1,7 +1,8 @@
 # MCP de admin: cadastro de receitas no naturali e aviso ao site. Publicação: README.md.
 # Entra, com um código por e-mail, quem está cadastrado como actor do projeto.
+# O PDF dos e-books sai de uma segunda função, em imagem Docker (ebook-pdf/).
 # Listar exige acesso de leitura à coleção inteira; a escrita fica restrita às
-# pastas de receitas e de fotos.
+# pastas de receitas, de e-books e de fotos.
 parameters:
   # Pedido só na primeira publicação e para trocar a chave
   VercelToken:
@@ -29,6 +30,11 @@ resources:
               - sub: srn:project/${ProjectId}/path/receitas/*
           - effect: Allow
             action:
+              - documents:UpdateDocument
+            resource:
+              - sub: srn:project/${ProjectId}/path/ebooks/*
+          - effect: Allow
+            action:
               - files:GetFile
             resource:
               - sub: srn:project/${ProjectId}/file
@@ -43,6 +49,7 @@ resources:
               - tools:CallTool
             resource:
               - srn: ConsultarVercel
+              - srn: DesenharEbook
   Funcao:
     type: function
     properties:
@@ -50,7 +57,7 @@ resources:
       description: Regras do cadastro de receitas.
       source:
         file: index.ts
-      timeout_seconds: 30
+      timeout_seconds: 60
       policy_ids:
         - ref: Acesso
   ListarReceitas:
@@ -528,6 +535,161 @@ resources:
       name: vercel-analytics
       value:
         param: VercelToken
+  AcessoDoPdf:
+    type: policy
+    properties:
+      name: ebook-pdf
+      document:
+        statement:
+          - effect: Allow
+            action:
+              - files:DownloadFile
+            resource:
+              - sub: srn:project/${ProjectId}/path/fotos/**/*
+          - effect: Allow
+            action:
+              - files:UploadFile
+            resource:
+              - sub: srn:project/${ProjectId}/path/pdfs/**/*
+          - effect: Allow
+            action:
+              - tools:CallTool
+            resource:
+              - srn: BaixarFoto
+  FuncaoPdf:
+    type: function
+    properties:
+      name: ebook-pdf
+      description: Desenha o PDF de um e-book e o guarda nos arquivos.
+      image:
+        file: ebook-pdf
+      memory_mb: 2048
+      timeout_seconds: 50
+      policy_ids:
+        - ref: AcessoDoPdf
+  BaixarFoto:
+    type: tool
+    properties:
+      name: baixar-foto
+      type: http
+      description: Baixa uma foto do CDN do site. Só a função do PDF a chama.
+      parameters:
+        type: object
+        properties:
+          arquivo:
+            type: string
+        required:
+          - arquivo
+        additionalProperties: false
+      execute:
+        url: https://cdn.lets.rocks/assets/{arquivo}
+        method: GET
+        response_mode: base64
+  DesenharEbook:
+    type: tool
+    properties:
+      name: desenhar-ebook
+      type: http
+      description: Desenha o PDF de um e-book. Só a função do admin a chama.
+      parameters:
+        type: object
+        properties:
+          ebook:
+            type: object
+          pasta:
+            type: string
+          arquivo:
+            type: string
+          baixar_foto_id:
+            type: string
+        required:
+          - ebook
+          - pasta
+          - arquivo
+          - baixar_foto_id
+        additionalProperties: false
+      execute:
+        url:
+          ref_attr: FuncaoPdf.url
+        auth:
+          type: tool_assertion
+  GerarEbook:
+    type: tool
+    properties:
+      name: gerar-ebook
+      type: http
+      description:
+        Gera o PDF de um e-book com as receitas como estão agora e passa a servi-lo no
+        site. Leva até um minuto. Devolve o link para conferir e o índice.
+      parameters:
+        type: object
+        properties:
+          acao:
+            type: string
+          pdf_id:
+            type: string
+          baixar_foto_id:
+            type: string
+          slug:
+            type: string
+            description: Slug do e-book, como aparece em listar-ebooks.
+          secoes:
+            type: array
+            description:
+              O conteúdo do e-book, na ordem. Substitui o anterior inteiro; sem ele, vale o
+              que está gravado.
+            items:
+              type: object
+              properties:
+                tipo:
+                  type: string
+                  enum:
+                    - receita
+                    - capitulo
+                    - texto
+                receita:
+                  type: string
+                  description: Slug da receita, quando tipo é receita.
+                bonus:
+                  type: boolean
+                  description: Destaca a receita como bônus.
+                cor_da_capa:
+                  type: boolean
+                  description: Pinta o título da capa com a cor da foto desta receita.
+                titulo:
+                  type: string
+                  description: Título do capítulo ou da página de texto.
+                descricao:
+                  type: string
+                  description: Frase sob o título do capítulo.
+                texto:
+                  type: string
+                  description: Texto da página, em Markdown.
+              required:
+                - tipo
+              additionalProperties: false
+          ebooks_recomendados:
+            type: array
+            description: Slugs dos e-books divulgados no fim do PDF.
+            items:
+              type: string
+        required:
+          - acao
+          - pdf_id
+          - baixar_foto_id
+          - slug
+        additionalProperties: false
+      preset_parameters:
+        acao: gerar-ebook
+        pdf_id:
+          ref: DesenharEbook
+        baixar_foto_id:
+          ref: BaixarFoto
+      execute:
+        url:
+          ref_attr: Funcao.url
+        auth:
+          type: tool_assertion
   ConsultarVercel:
     type: tool
     properties:
@@ -695,6 +857,8 @@ resources:
 
         Para saber como o site vai: use ver-desempenho, receitas-mais-vistas e desempenho-dos-ebooks. Explique em linguagem simples, repasse o aviso quando houver um e não tire conclusões de números pequenos. Clique em comprar não é venda: as vendas ficam na Hotmart. Ao mostrar as receitas mais vistas, ofereça completar o que falta nelas.
 
+        Para gerar o PDF de um e-book: use gerar-ebook com o slug visto em listar-ebooks. O PDF novo substitui no site o anterior, então só gere quando a pessoa pedir. Ao mudar as receitas, os capítulos ou os textos, mande em secoes o conteúdo inteiro e mostre a ordem antes. Depois, passe o link e o índice e peça que a pessoa confira.
+
         Não invente ingredientes, quantidades, tempos ou rendimento: pergunte o que faltar. A descrição, a meta_descricao e as keywords você pode redigir a partir da receita.
       tools:
         - tool_id:
@@ -733,6 +897,9 @@ resources:
         - tool_id:
             ref: ListarEbooks
           name: listar-ebooks
+        - tool_id:
+            ref: GerarEbook
+          name: gerar-ebook
         - tool_id:
             ref: VerDesempenho
           name: ver-desempenho

@@ -1,0 +1,23 @@
+{
+  "name": "ebook-pdf",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "esbuild src/handler.tsx --bundle --platform=node --target=node24 --format=esm --jsx=automatic --packages=external --outfile=dist/index.js",
+    "typecheck": "tsc"
+  },
+  "dependencies": {
+    "@react-pdf/renderer": "^4.9.2",
+    "node-vibrant": "^4.0.4",
+    "react": "^19.3.1",
+    "react-markdown": "^10.1.0",
+    "rehype-raw": "^7.0.0",
+    "sharp": "^0.34.5"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.5",
+    "@types/react": "^19.3.4",
+    "esbuild": "^0.28.2",
+    "typescript": "^5.9.3"
+  }
+}

@@ -10,6 +10,20 @@ export type Suggestions = {
   rendimento?: string;
 };
 
+/** Uma seção do e-book, na ordem em que aparece no PDF. */
+export type EbookSection = {
+  tipo: 'receita' | 'capitulo' | 'texto';
+  /** Slug da receita */
+  receita?: string;
+  bonus?: boolean;
+  /** A cor desta receita pinta o título na capa */
+  cor_da_capa?: boolean;
+  titulo?: string;
+  descricao?: string;
+  /** Markdown */
+  texto?: string;
+};
+
 /** Campos de `metadata` que o admin lê ou grava; os demais são preservados. */
 export type Metadata = {
   slug: string;
@@ -34,6 +48,22 @@ export type Metadata = {
   /** Só até a receita ser validada; o site não mostra */
   sugestoes?: Suggestions;
   preco?: number;
+  // Só de e-books
+  subtitulo?: string;
+  mensagem_final?: string;
+  mensagem_final_despedida?: string;
+  imagem?: Partial<CMSImage>;
+  /** Fundo da capa; sem ela, a capa é um mosaico das receitas */
+  capa_plano_de_fundo?: Partial<CMSImage>;
+  secoes?: EbookSection[];
+  ebooks_recomendados?: string[];
+  versao?: number;
+  /** Arquivos do naturali que, juntos nesta ordem, são o PDF */
+  pdf_partes?: string[];
+  // Só da página da autora
+  ebook_sobre_mim?: string;
+  /** Endereço da foto vertical */
+  ebook_foto?: string;
   [key: string]: unknown;
 };
 
@@ -127,7 +157,7 @@ export const unwrap = async <T>(result: Result<T>): Promise<T> => {
   if (error || data === undefined) {
     if (error?.error?.code === 'VERSION_CONFLICT') {
       throw new Refusal(
-        'A receita mudou enquanto era editada. Leia de novo com ler-receita e repita a alteração.'
+        'O conteúdo mudou enquanto era editado. Leia de novo e repita a alteração.'
       );
     }
     throw new Error(error?.error?.message ?? 'O naturali não respondeu.');

@@ -7,6 +7,7 @@ import {
   type Doc,
   type Metadata,
 } from './api';
+import { generateEbook, type EbookRequest } from './ebooks';
 import { decodeBase64, getJpegSize } from './jpeg';
 import {
   getEbooksPerformance,
@@ -48,7 +49,8 @@ type RecipeFields = {
 };
 
 type Input = RecipeFields &
-  PerformanceInput & {
+  PerformanceInput &
+  EbookRequest & {
     acao: string;
     busca?: string;
     categoria?: string;
@@ -521,6 +523,8 @@ const actions = {
       slug: metadata.slug,
       preco: metadata.preco,
     })),
+
+  'gerar-ebook': generateEbook,
 
   'ver-desempenho': getOverview,
   'receitas-mais-vistas': getTopRecipes,
