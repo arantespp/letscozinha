@@ -89,6 +89,7 @@ const createProject = () => {
     calls,
     fail: () => (fails = true),
     ebook: docs[1],
+    list: (): Promise<any> => cmsAdmin({ acao: 'listar-ebooks' }, context),
     generate: (input = {}): Promise<any> =>
       cmsAdmin(
         {
@@ -164,6 +165,27 @@ describe('gerar-ebook', () => {
         imagem: 'https://cdn.lets.rocks/assets/inverno.jpg',
       },
     ]);
+  });
+
+  test('listar-ebooks devolve o conteúdo no formato que gerar-ebook recebe', async () => {
+    const { generate, list, ebook } = createProject();
+
+    const [natal, inverno] = await list();
+    expect(natal).toEqual({
+      titulo: 'Natal',
+      slug: 'natal',
+      preco: 19.9,
+      versao: 4,
+      secoes: ebook.metadata.secoes,
+      ebooks_recomendados: [],
+    });
+    expect(inverno).toMatchObject({ slug: 'inverno', secoes: [] });
+
+    await generate({ secoes: natal.secoes });
+    expect((await list())[0]).toMatchObject({
+      versao: 5,
+      secoes: natal.secoes,
+    });
   });
 
   test.each([

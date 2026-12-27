@@ -513,7 +513,9 @@ resources:
     properties:
       name: listar-ebooks
       type: http
-      description: Lista os e-books, com título, slug e preço.
+      description:
+        Lista os e-books, com título, slug, preço, versão do PDF e o conteúdo (secoes e
+        ebooks_recomendados), no formato que gerar-ebook recebe.
       parameters:
         type: object
         properties:
@@ -857,7 +859,7 @@ resources:
 
         Para saber como o site vai: use ver-desempenho, receitas-mais-vistas e desempenho-dos-ebooks. Explique em linguagem simples, repasse o aviso quando houver um e não tire conclusões de números pequenos. Clique em comprar não é venda: as vendas ficam na Hotmart. Ao mostrar as receitas mais vistas, ofereça completar o que falta nelas.
 
-        Para gerar o PDF de um e-book: use gerar-ebook com o slug visto em listar-ebooks. O PDF novo substitui no site o anterior, então só gere quando a pessoa pedir. Ao mudar as receitas, os capítulos ou os textos, mande em secoes o conteúdo inteiro e mostre a ordem antes. Depois, passe o link e o índice e peça que a pessoa confira.
+        Para gerar o PDF de um e-book: use gerar-ebook com o slug visto em listar-ebooks. O PDF novo substitui no site o anterior, então só gere quando a pessoa pedir. Ao mudar as receitas, os capítulos ou os textos, parta do conteúdo que listar-ebooks mostra, mande em secoes a lista inteira e mostre a ordem antes. Depois, passe o link e o índice e peça que a pessoa confira.
 
         Não invente ingredientes, quantidades, tempos ou rendimento: pergunte o que faltar. A descrição, a meta_descricao e as keywords você pode redigir a partir da receita.
       tools:

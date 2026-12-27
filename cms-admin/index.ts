@@ -522,6 +522,9 @@ const actions = {
       titulo: title,
       slug: metadata.slug,
       preco: metadata.preco,
+      versao: metadata.versao,
+      secoes: metadata.secoes ?? [],
+      ebooks_recomendados: metadata.ebooks_recomendados ?? [],
     })),
 
   'gerar-ebook': generateEbook,
