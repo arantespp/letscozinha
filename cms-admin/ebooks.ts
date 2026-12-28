@@ -203,7 +203,7 @@ export const generateEbook = async (context: Context, input: EbookRequest) => {
     buildSections(context, secoes),
     getAuthor(context),
   ]);
-  const { partes, bytes, indice } = await drawPdf(context, input.pdf_id, {
+  const { arquivo_id, bytes, indice } = await drawPdf(context, input.pdf_id, {
     ebook: {
       titulo: doc.title,
       subtitulo: metadata.subtitulo,
@@ -231,7 +231,7 @@ export const generateEbook = async (context: Context, input: EbookRequest) => {
           secoes,
           ebooks_recomendados,
           versao,
-          pdf_partes: partes,
+          pdf_arquivo: arquivo_id,
           atualizado_em: new Date().toISOString(),
         },
         expected_version: doc.version,

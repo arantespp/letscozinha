@@ -99,9 +99,9 @@ com `external_id` igual a `email:<endereço>`. Apagar o _actor_ retira o acesso.
 O PDF é desenhado por uma segunda função, `ebook-pdf`, em imagem Docker
 (`cms-admin/ebook-pdf/`), porque usa bibliotecas nativas. Ela tem dependências
 próprias e só alcança a API do naturali: as fotos do CDN chegam pela ferramenta
-`baixar-foto`, e as fontes e o logo vão na imagem. A API aceita 1 MB por envio, então
-o PDF é guardado em partes (`metadata.pdf_partes`), que o site junta ao servir. As
-fotos são reduzidas para ele caber nos 4,5 MB que uma função da Vercel entrega.
+`baixar-foto`, e as fontes e o logo vão na imagem. O PDF é um arquivo do naturali
+(`metadata.pdf_arquivo`), e as fotos são reduzidas para ele caber nos 4,5 MB que uma
+função da Vercel entrega.
 
 `cms-admin/index.ts` tem as regras e `cms-admin/template.yaml` declara a função,
 as ferramentas, as permissões e o servidor. Para publicar uma mudança, com o Docker

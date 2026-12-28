@@ -1,10 +1,10 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
-import { getEbook } from 'src/cms/ebooks';
-import { getEbookPdf } from 'src/cms/naturali';
+import { type Ebook, getEbook } from 'src/cms/ebooks';
+import { downloadFile } from 'src/cms/naturali';
 import { verifyEbookToken } from 'src/methods/ebookLink';
 
-const loadPdf = async ({ url, partes }: { url: string; partes: string[] }) => {
-  if (partes.length > 0) return getEbookPdf(partes);
+const loadPdf = async ({ url, arquivo }: Ebook['pdf']) => {
+  if (arquivo) return downloadFile(arquivo);
 
   const response = await fetch(url);
   return response.ok ? Buffer.from(await response.arrayBuffer()) : null;
@@ -28,7 +28,7 @@ export default async function handler(
 
   const ebook = await getEbook({ slug });
 
-  if (!ebook?.pdf.url && !ebook?.pdf.partes.length) {
+  if (!ebook?.pdf.url && !ebook?.pdf.arquivo) {
     return res.status(404).send('Ebook não encontrado');
   }
 

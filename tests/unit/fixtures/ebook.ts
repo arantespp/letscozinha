@@ -27,5 +27,5 @@ export const ebook: Ebook = {
     mime: 'image/jpeg',
     formats: {},
   },
-  pdf: { url: 'https://cdn.lets.rocks/assets/segredo.pdf', partes: [] },
+  pdf: { url: 'https://cdn.lets.rocks/assets/segredo.pdf', arquivo: null },
 };
