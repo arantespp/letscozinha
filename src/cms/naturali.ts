@@ -50,6 +50,8 @@ type Metadata = {
   mensagem_final_despedida?: string;
   imagem?: CMSImage;
   pdf?: string;
+  /** PDF feito por `gerar-ebook`, em partes; vale no lugar de `pdf` */
+  pdf_partes?: string[];
   resumo?: string;
   receitas_favoritas?: string[];
   ebooks_favoritos?: string[];
@@ -186,7 +188,7 @@ const toEbook = (doc: Doc, paginaWebsite = ''): Ebook => {
     mensagem_final: metadata.mensagem_final ?? '',
     mensagem_final_despedida: metadata.mensagem_final_despedida ?? null,
     imagem: metadata.imagem!,
-    pdf: { url: metadata.pdf ?? '' },
+    pdf: { url: metadata.pdf ?? '', partes: metadata.pdf_partes ?? [] },
     pagina_website: paginaWebsite,
   };
 };
@@ -641,6 +643,26 @@ export const getPathsToRevalidate = (document: {
   return file === 'lets' ? ['/', '/conheca-a-lets'] : [`/${file}`];
 };
 
+const getFile = (path: string) =>
+  fetch(getApiUrl(`/files/${path}`), {
+    headers: { Authorization: `Bearer ${process.env.NATURALI_API_KEY}` },
+    cache: 'no-store',
+    signal: AbortSignal.timeout(15_000),
+  });
+
+const downloadFile = async (fileId: string): Promise<Buffer> => {
+  const content = await getFile(`${fileId}/download`);
+  if (!content.ok) {
+    throw new Error(`naturali request failed: ${content.status}`);
+  }
+
+  return Buffer.from(await content.arrayBuffer());
+};
+
+/** O PDF gerado pelo admin; as partes existem pelo limite de envio da API. */
+export const getEbookPdf = async (partes: string[]): Promise<Buffer> =>
+  Buffer.concat(await Promise.all(partes.map(downloadFile)));
+
 /**
  * Foto enviada pelo admin; null quando o arquivo não existe ou não é uma foto
  * pública. O projeto guarda outros arquivos, que não podem sair por aqui.
@@ -648,15 +670,7 @@ export const getPathsToRevalidate = (document: {
 export const getPhoto = async (fileId: string): Promise<Buffer | null> => {
   if (!/^file_[A-Za-z0-9]+$/.test(fileId)) return null;
 
-  const headers = { Authorization: `Bearer ${process.env.NATURALI_API_KEY}` };
-  const get = (path: string) =>
-    fetch(getApiUrl(path), {
-      headers,
-      cache: 'no-store',
-      signal: AbortSignal.timeout(15_000),
-    });
-
-  const record = await get(`/files/${fileId}`);
+  const record = await getFile(fileId);
   if (record.status === 404) return null;
   if (!record.ok) throw new Error(`naturali request failed: ${record.status}`);
 
@@ -671,10 +685,5 @@ export const getPhoto = async (fileId: string): Promise<Buffer | null> => {
     return null;
   }
 
-  const content = await get(`/files/${fileId}/download`);
-  if (!content.ok) {
-    throw new Error(`naturali request failed: ${content.status}`);
-  }
-
-  return Buffer.from(await content.arrayBuffer());
+  return downloadFile(fileId);
 };

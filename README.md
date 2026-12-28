@@ -71,6 +71,7 @@ src/
 ├── components/           # Componentes reutilizáveis
 └── methods/              # Helpers compartilhados
 cms-admin/                # MCP de admin: função e template do naturali
+└── ebook-pdf/            # Gerador do PDF dos e-books (imagem Docker)
 ```
 
 ### MCP de Admin
@@ -90,12 +91,21 @@ com `external_id` igual a `email:<endereço>`. Apagar o _actor_ retira o acesso.
 - **Conferência**: `proxima-receita-para-conferir` traz uma receita pendente por vez, das mais urgentes às menos, com as sugestões de `metadata.sugestoes` (`alerta`, `ingredientes`, `tempo_cozimento`, `rendimento`). O site não as mostra; cada uma sai quando a receita ganha o dado, e todas saem ao validar. Texto com `(?)`, a marca de quantidade desconhecida, é recusado
 - **Nada é apagado**: `despublicar-receita` devolve a receita a rascunho, e o naturali guarda as versões anteriores
 - **Fotos**: `preparar-envio-de-fotos` cria um link de `/enviar-fotos`, onde a pessoa escolhe as fotos; o navegador as reduz e envia direto ao naturali. O site as serve em `/fotos/<id>.jpg`
-- **Acesso**: a função só grava em `/receitas` e `/fotos`
+- **E-books**: `gerar-ebook` desenha o PDF com as receitas como estão no naturali, inclusive as exclusivas, sobe a `versao` e passa a servi-lo em `/api/ebooks/<slug>/download`. O conteúdo fica em `metadata.secoes`, na ordem (`receita`, `capitulo` ou `texto`), e a divulgação do fim, em `metadata.ebooks_recomendados`; a ferramenta recebe os dois quando mudam. A página "Sobre Mim" sai de `ebook_sobre_mim` e `ebook_foto`, em `metadata` de `/paginas/lets`
+- **Acesso**: a função só grava em `/receitas`, `/ebooks` e `/fotos`
 - **Desempenho**: `ver-desempenho`, `receitas-mais-vistas` e `desempenho-dos-ebooks` leem o Vercel Web Analytics, medido desde 26/12/2026. A chave da Vercel é um segredo do naturali, usado só pela ferramenta `consultar-vercel`, que não está no servidor MCP. Mostram cliques em comprar, não vendas, que ficam na Hotmart
 - **Atualização do site**: o gatilho `atualizar-site` avisa `/api/content-changed` a cada mudança de conteúdo, e o site regenera as páginas afetadas. O naturali assina a chamada, e o site só exige `NATURALI_PROJECT_ID` para conferi-la
 
+O PDF é desenhado por uma segunda função, `ebook-pdf`, em imagem Docker
+(`cms-admin/ebook-pdf/`), porque usa bibliotecas nativas. Ela tem dependências
+próprias e só alcança a API do naturali: as fotos do CDN chegam pela ferramenta
+`baixar-foto`, e as fontes e o logo vão na imagem. A API aceita 1 MB por envio, então
+o PDF é guardado em partes (`metadata.pdf_partes`), que o site junta ao servir. As
+fotos são reduzidas para ele caber nos 4,5 MB que uma função da Vercel entrega.
+
 `cms-admin/index.ts` tem as regras e `cms-admin/template.yaml` declara a função,
-as ferramentas, as permissões e o servidor. Para publicar uma mudança:
+as ferramentas, as permissões e o servidor. Para publicar uma mudança, com o Docker
+ligado:
 
 ```bash
 NATURALI_TOKEN=... pnpm deploy:cms-admin --project-id proj_... --formation-id form_...

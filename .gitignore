@@ -40,3 +40,6 @@ lets-cozinha-043eeac1f6b2.json
 oauth
 
 .cache/
+# imagem do gerador de e-books
+/cms-admin/ebook-pdf/node_modules
+/cms-admin/ebook-pdf/dist

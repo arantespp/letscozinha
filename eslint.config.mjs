@@ -33,7 +33,7 @@ export default [
     },
   },
   {
-    ignores: ['.next/*', '**/coverage/*'],
+    ignores: ['.next/*', '**/coverage/*', 'cms-admin/ebook-pdf/dist/*'],
   },
   eslintConfigPrettier,
 ];

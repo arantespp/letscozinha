@@ -21,6 +21,8 @@ export type EbookAttributes = {
   imagem: CMSImage;
   pdf: {
     url: string;
+    /** Arquivos do naturali que formam o PDF; vazio usa a `url` */
+    partes: string[];
   };
   checkout_url: string | null;
   preco: number | null;
