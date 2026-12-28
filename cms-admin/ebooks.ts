@@ -8,7 +8,6 @@ import {
 } from './api';
 import type { EbookInput, PdfInput, PdfOutput } from './ebook-pdf/src/types';
 import { getDocumentBody } from '../src/cms/naturaliDocument';
-import { BASE_URL } from '../src/constants';
 
 /** Os PDFs ficam fora de `/fotos`, a pasta que o site publica. */
 const PDFS_DIR = '/pdfs';
@@ -21,10 +20,21 @@ export type EbookRequest = {
   /** Ferramentas que a de `gerar-ebook` fixa em `template.yaml` */
   pdf_id?: string;
   baixar_foto_id?: string;
+  link_id?: string;
 };
 
 const findBySlug = (docs: Doc[], slug = '') =>
   docs.find(({ metadata }) => metadata.slug === slug);
+
+const findEbook = (ebooks: Doc[], slug = '') => {
+  const found = findBySlug(ebooks, slug);
+  if (!found) {
+    throw new Refusal(
+      `Não existe e-book com o slug "${slug}". Veja listar-ebooks.`
+    );
+  }
+  return found;
+};
 
 const getRecipe = async (context: Context, docs: Doc[], slug?: string) => {
   const found = findBySlug(docs, slug);
@@ -88,13 +98,10 @@ const buildSections = async (context: Context, sections: EbookSection[]) => {
 
 const buildRecommended = (ebooks: Doc[], slugs: string[]) =>
   slugs.map((slug) => {
-    const ebook = findBySlug(ebooks, slug);
-    if (!ebook) {
-      throw new Refusal(
-        `Não existe e-book com o slug "${slug}". Veja listar-ebooks.`
-      );
-    }
-    const { descricao, meta_descricao, imagem } = ebook.metadata;
+    const { descricao, meta_descricao, imagem } = findEbook(
+      ebooks,
+      slug
+    ).metadata;
 
     return {
       slug,
@@ -137,7 +144,42 @@ const drawPdf = async (
   return data as PdfOutput;
 };
 
-/** Desenha o PDF do e-book, guarda a versão nova e passa a servi-la no site. */
+/** O site só entrega o PDF por um link que ele mesmo assina. */
+const createLink = async (
+  context: Context,
+  { link_id, slug }: EbookRequest
+) => {
+  if (!link_id) throw new Error('Falta link_id em preset_parameters.');
+
+  const { data, error } = await context.naturali.tools.callTool({
+    path: { project_id: context.project_id, tool_id: link_id },
+    body: { input: { slug } },
+  });
+  if (error || !data) console.error('Link do e-book', error?.error);
+
+  return (data as { link?: string } | undefined)?.link;
+};
+
+/** Link para baixar o PDF que o e-book já tem. */
+export const getEbookPdfLink = async (
+  context: Context,
+  input: EbookRequest
+) => {
+  const { title, metadata } = findEbook(
+    await list(context, '/ebooks'),
+    input.slug
+  );
+  const link = await createLink(context, input);
+  if (!link) {
+    throw new Refusal(
+      'O site não criou o link. Tente de novo em um minuto; se continuar, avise quem cuida do site.'
+    );
+  }
+
+  return { titulo: title, versao: metadata.versao, link };
+};
+
+/** Desenha o PDF do e-book, guarda a versão nova e passa a ser a do e-book. */
 export const generateEbook = async (context: Context, input: EbookRequest) => {
   const { naturali, project_id } = context;
   if (!input.baixar_foto_id) {
@@ -145,12 +187,7 @@ export const generateEbook = async (context: Context, input: EbookRequest) => {
   }
 
   const ebooks = await list(context, '/ebooks');
-  const found = findBySlug(ebooks, input.slug);
-  if (!found) {
-    throw new Refusal(
-      `Não existe e-book com o slug "${input.slug ?? ''}". Veja listar-ebooks.`
-    );
-  }
+  const found = findEbook(ebooks, input.slug);
   const doc = await unwrap(
     naturali.documents.getDocument({
       path: { project_id, document_id: found.id },
@@ -206,8 +243,10 @@ export const generateEbook = async (context: Context, input: EbookRequest) => {
     titulo: doc.title,
     slug: metadata.slug,
     versao,
-    // O endereço muda com a versão, para o navegador não mostrar a anterior
-    link: `${BASE_URL}/api/ebooks/${metadata.slug}/download?v=${versao}`,
+    // Sem o link, o PDF novo já vale: baixar-ebook cria outro
+    link:
+      (await createLink(context, input)) ??
+      'O PDF está pronto, mas o link falhou. Use baixar-ebook.',
     tamanho_mb: Number((bytes / 1_000_000).toFixed(1)),
     indice,
   };

@@ -47,12 +47,18 @@ const createProject = () => {
 
   const calls: { tool_id: string; input: any }[] = [];
   let fails = false;
+  let linkFails = false;
   const context = {
     project_id: 'proj_1',
     naturali: {
       tools: {
         callTool: async ({ path, body }: any) => {
           calls.push({ tool_id: path.tool_id, input: body.input });
+          if (path.tool_id === 'tool_link') {
+            return linkFails
+              ? { error: { error: { code: 'HTTP_ERROR' } } }
+              : { data: { link: `https://site/${body.input.slug}` } };
+          }
           return fails
             ? { error: { error: { code: 'FUNCTION_FAILED' } } }
             : {
@@ -88,7 +94,10 @@ const createProject = () => {
   return {
     calls,
     fail: () => (fails = true),
+    failLink: () => (linkFails = true),
     ebook: docs[1],
+    getLink: (slug = 'natal'): Promise<any> =>
+      cmsAdmin({ acao: 'baixar-ebook', slug, link_id: 'tool_link' }, context),
     list: (): Promise<any> => cmsAdmin({ acao: 'listar-ebooks' }, context),
     generate: (input = {}): Promise<any> =>
       cmsAdmin(
@@ -97,6 +106,7 @@ const createProject = () => {
           slug: 'natal',
           pdf_id: 'tool_pdf',
           baixar_foto_id: 'tool_foto',
+          link_id: 'tool_link',
           ...input,
         },
         context
@@ -113,11 +123,11 @@ describe('gerar-ebook', () => {
       titulo: 'Natal',
       slug: 'natal',
       versao: 5,
-      link: 'https://www.letscozinha.com.br/api/ebooks/natal/download?v=5',
+      link: 'https://site/natal',
       tamanho_mb: 1.6,
       indice: [{ titulo: 'Pudim', pagina: 6 }],
     });
-    expect(calls).toHaveLength(1);
+    expect(calls).toHaveLength(2);
     expect(calls[0].tool_id).toBe('tool_pdf');
     expect(calls[0].input).toMatchObject({
       pasta: '/pdfs/natal',
@@ -203,6 +213,29 @@ describe('gerar-ebook', () => {
 
     expect((await generate(input)).erro).toContain(message);
     expect(calls).toHaveLength(0);
+  });
+
+  test('sem o link, a versão nova vale e a resposta diz como baixar', async () => {
+    const { generate, failLink, getLink, ebook } = createProject();
+    jest.spyOn(console, 'error').mockImplementation(() => {});
+    failLink();
+
+    expect((await generate()).link).toContain('baixar-ebook');
+    expect(ebook.metadata.versao).toBe(5);
+    expect((await getLink()).erro).toContain('não criou o link');
+  });
+
+  test('baixar-ebook dá o link da versão atual sem gerar outra', async () => {
+    const { getLink, calls, ebook } = createProject();
+
+    expect(await getLink()).toEqual({
+      titulo: 'Natal',
+      versao: 4,
+      link: 'https://site/natal',
+    });
+    expect(calls).toHaveLength(1);
+    expect(ebook.metadata.versao).toBe(4);
+    expect((await getLink('outro')).erro).toContain('slug "outro"');
   });
 
   test('sem o PDF, o e-book continua na versão que tem', async () => {
