@@ -1,12 +1,7 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
 import { LISTING_TTL_MS, getPathsToRevalidate } from 'src/cms/naturali';
-import { getUrl } from 'src/methods/getUrl';
-import {
-  TOOL_ASSERTION_HEADER,
-  verifyToolAssertion,
-} from 'src/methods/verifyToolAssertion';
+import { readToolCall } from 'src/methods/readToolCall';
 
-/** A assinatura cobre os bytes exatos do corpo, que o parser do Next descarta. */
 export const config = { api: { bodyParser: false } };
 
 /**
@@ -21,22 +16,12 @@ export default async function handler(
     return res.status(405).json({ error: 'Method not allowed' });
   }
 
-  const chunks: Buffer[] = [];
-  for await (const chunk of req) chunks.push(chunk as Buffer);
-  const rawBody = Buffer.concat(chunks);
-
-  const isFromNaturali = await verifyToolAssertion({
-    assertion: String(req.headers[TOOL_ASSERTION_HEADER] ?? ''),
-    rawBody,
-    url: getUrl('/api/content-changed'),
-    projectId: process.env.NATURALI_PROJECT_ID,
-  });
-  if (!isFromNaturali) return res.status(401).json({ error: 'Unauthorized' });
-
-  const { data } = JSON.parse(rawBody.toString()) as {
+  const event = await readToolCall<{
     data?: Parameters<typeof getPathsToRevalidate>[0];
-  };
-  const paths = getPathsToRevalidate(data ?? {});
+  }>(req, '/api/content-changed');
+  if (!event) return res.status(401).json({ error: 'Unauthorized' });
+
+  const paths = getPathsToRevalidate(event.data ?? {});
 
   if (paths.length > 0) {
     await new Promise((resolve) => setTimeout(resolve, LISTING_TTL_MS));

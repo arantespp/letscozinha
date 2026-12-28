@@ -7,7 +7,7 @@ import {
   type Doc,
   type Metadata,
 } from './api';
-import { generateEbook, type EbookRequest } from './ebooks';
+import { generateEbook, getEbookPdfLink, type EbookRequest } from './ebooks';
 import { decodeBase64, getJpegSize } from './jpeg';
 import {
   getEbooksPerformance,
@@ -528,6 +528,7 @@ const actions = {
     })),
 
   'gerar-ebook': generateEbook,
+  'baixar-ebook': getEbookPdfLink,
 
   'ver-desempenho': getOverview,
   'receitas-mais-vistas': getTopRecipes,
