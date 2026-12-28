@@ -52,8 +52,8 @@ export type PdfInput = {
 
 /** O que a função devolve. */
 export type PdfOutput = {
-  /** Arquivos do naturali que, juntos nesta ordem, são o PDF */
-  partes: string[];
+  /** Arquivo do naturali com o PDF */
+  arquivo_id: string;
   bytes: number;
   indice: { titulo: string; pagina: number }[];
 };

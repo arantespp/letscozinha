@@ -63,7 +63,7 @@ const createProject = () => {
             ? { error: { error: { code: 'FUNCTION_FAILED' } } }
             : {
                 data: {
-                  partes: ['file_1', 'file_2'],
+                  arquivo_id: 'file_1',
                   bytes: 1_640_000,
                   indice: [{ titulo: 'Pudim', pagina: 6 }],
                 },
@@ -150,7 +150,7 @@ describe('gerar-ebook', () => {
     expect(ebook.metadata).toMatchObject({
       versao: 5,
       preco: 19.9,
-      pdf_partes: ['file_1', 'file_2'],
+      pdf_arquivo: 'file_1',
     });
   });
 
@@ -245,7 +245,7 @@ describe('gerar-ebook', () => {
 
     expect((await generate()).erro).toContain('continua como estava');
     expect(ebook.metadata.versao).toBe(4);
-    expect(ebook.metadata.pdf_partes).toBeUndefined();
+    expect(ebook.metadata.pdf_arquivo).toBeUndefined();
   });
 });
 

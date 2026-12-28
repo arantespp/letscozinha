@@ -50,8 +50,8 @@ type Metadata = {
   mensagem_final_despedida?: string;
   imagem?: CMSImage;
   pdf?: string;
-  /** PDF feito por `gerar-ebook`, em partes; vale no lugar de `pdf` */
-  pdf_partes?: string[];
+  /** PDF feito por `gerar-ebook`: o id do arquivo; vale no lugar de `pdf` */
+  pdf_arquivo?: string;
   resumo?: string;
   receitas_favoritas?: string[];
   ebooks_favoritos?: string[];
@@ -188,7 +188,7 @@ const toEbook = (doc: Doc, paginaWebsite = ''): Ebook => {
     mensagem_final: metadata.mensagem_final ?? '',
     mensagem_final_despedida: metadata.mensagem_final_despedida ?? null,
     imagem: metadata.imagem!,
-    pdf: { url: metadata.pdf ?? '', partes: metadata.pdf_partes ?? [] },
+    pdf: { url: metadata.pdf ?? '', arquivo: metadata.pdf_arquivo ?? null },
     pagina_website: paginaWebsite,
   };
 };
@@ -650,7 +650,7 @@ const getFile = (path: string) =>
     signal: AbortSignal.timeout(15_000),
   });
 
-const downloadFile = async (fileId: string): Promise<Buffer> => {
+export const downloadFile = async (fileId: string): Promise<Buffer> => {
   const content = await getFile(`${fileId}/download`);
   if (!content.ok) {
     throw new Error(`naturali request failed: ${content.status}`);
@@ -658,10 +658,6 @@ const downloadFile = async (fileId: string): Promise<Buffer> => {
 
   return Buffer.from(await content.arrayBuffer());
 };
-
-/** O PDF gerado pelo admin; as partes existem pelo limite de envio da API. */
-export const getEbookPdf = async (partes: string[]): Promise<Buffer> =>
-  Buffer.concat(await Promise.all(partes.map(downloadFile)));
 
 /**
  * Foto enviada pelo admin; null quando o arquivo não existe ou não é uma foto

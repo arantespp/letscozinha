@@ -12,7 +12,7 @@ jest.mock('src/cms/ebooks', () => ({
   getEbook: (args: unknown) => mockGetEbook(args),
 }));
 jest.mock('src/cms/naturali', () => ({
-  getEbookPdf: async (partes: string[]) => Buffer.from(partes.join('')),
+  downloadFile: async (fileId: string) => Buffer.from(fileId),
 }));
 jest.mock('src/methods/verifyToolAssertion', () => ({
   TOOL_ASSERTION_HEADER: 'x-naturali-tool-assertion',
@@ -49,7 +49,7 @@ const getToken = async (slug: string) =>
 beforeEach(() => {
   process.env.NATURALI_API_KEY = 'chave';
   mockGetEbook.mockReset().mockResolvedValue({
-    pdf: { url: '', partes: ['a', 'b'] },
+    pdf: { url: '', arquivo: 'file_1' },
   });
 });
 
@@ -58,7 +58,7 @@ describe('download do e-book', () => {
     const res = await get({ slug: 'natal', token: await getToken('natal') });
 
     expect(res.statusCode).toBe(200);
-    expect(String(res.body)).toBe('ab');
+    expect(String(res.body)).toBe('file_1');
     expect(res.headers['Cache-Control']).toBe('private, no-store');
   });
 

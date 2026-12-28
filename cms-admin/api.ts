@@ -58,8 +58,8 @@ export type Metadata = {
   secoes?: EbookSection[];
   ebooks_recomendados?: string[];
   versao?: number;
-  /** Arquivos do naturali que, juntos nesta ordem, são o PDF */
-  pdf_partes?: string[];
+  /** Arquivo do naturali com o PDF */
+  pdf_arquivo?: string;
   // Só da página da autora
   ebook_sobre_mim?: string;
   /** Endereço da foto vertical */
