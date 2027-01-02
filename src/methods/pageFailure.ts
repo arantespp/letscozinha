@@ -1,5 +1,7 @@
 const REVALIDATE_SECONDS = 3600;
 
+const RECIPE_REVALIDATE_SECONDS = 7 * 24 * 3600;
+
 const RETRY_SECONDS = 60;
 
 const isBuild = () => process.env.NEXT_PHASE === 'phase-production-build';
@@ -28,3 +30,16 @@ export const getNotFound = (result: PromiseSettledResult<unknown>) => ({
   notFound: true as const,
   revalidate: getRevalidate([result]),
 });
+
+/**
+ * `revalidate` da página de receita. Cada geração faz duas buscas no naturali,
+ * e `/api/content-changed` já refaz a página quando a receita muda, então a
+ * página completa vale sete dias. A incompleta é refeita em uma hora.
+ */
+export const getRecipeRevalidate = (args: {
+  results: PromiseSettledResult<unknown>[];
+  isComplete: boolean;
+}) =>
+  args.isComplete && args.results.every(({ status }) => status === 'fulfilled')
+    ? RECIPE_REVALIDATE_SECONDS
+    : REVALIDATE_SECONDS;

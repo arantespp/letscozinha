@@ -28,7 +28,7 @@ import { getMetaDescription } from 'src/methods/getMetaDescription';
 import { getUrl } from 'src/methods/getUrl';
 import { remarkIngredients } from 'src/methods/remarkIngredients';
 import { remarkRecipeSteps } from 'src/methods/remarkRecipeSteps';
-import { getNotFound } from 'src/methods/pageFailure';
+import { getNotFound, getRecipeRevalidate } from 'src/methods/pageFailure';
 import {
   getVisibleRecipe,
   isExclusiveRecipe as checkExclusiveRecipe,
@@ -227,12 +227,16 @@ export const getStaticProps: GetStaticProps<Props> = async ({ params }) => {
         ]),
   ]);
 
-  const ebookRecipes =
+  const [ebookRecipesResult] = await Promise.allSettled([
     recommendedEbookResult.status === 'fulfilled' &&
     recommendedEbookResult.value
-      ? await getExclusiveRecipeNames(recommendedEbookResult.value).catch(
-          () => []
-        )
+      ? getExclusiveRecipeNames(recommendedEbookResult.value)
+      : [],
+  ]);
+
+  const similarRecipes =
+    similarRecipesResult.status === 'fulfilled'
+      ? similarRecipesResult.value
       : [];
 
   // O Next.js rejeita `undefined` em props; o round-trip por JSON o remove
@@ -267,22 +271,35 @@ export const getStaticProps: GetStaticProps<Props> = async ({ params }) => {
         letsResult.status === 'fulfilled'
           ? letsResult.value.letsCozinhaLets.nome
           : '',
-      similarRecipes:
-        similarRecipesResult.status === 'fulfilled'
-          ? similarRecipesResult.value.map(pickRecipeForCard)
-          : [],
+      similarRecipes: similarRecipes.map(pickRecipeForCard),
       recommendedEbook:
         recommendedEbookResult.status === 'fulfilled' &&
         recommendedEbookResult.value
           ? pickEbookForCard(recommendedEbookResult.value)
           : null,
-      ebookRecipes,
+      ebookRecipes:
+        ebookRecipesResult.status === 'fulfilled'
+          ? ebookRecipesResult.value
+          : [],
       exclusiveInstructions: isExclusive ? steps : [],
       asideData,
       ingredientsSource:
         ingredientsSource.status === 'fulfilled' ? ingredientsSource.value : '',
       stepsSource: stepsSource.status === 'fulfilled' ? stepsSource.value : '',
     },
-    revalidate: 3600,
+    revalidate: getRecipeRevalidate({
+      results: [
+        letsResult,
+        recipeSchemaResult,
+        similarRecipesResult,
+        recommendedEbookResult,
+        asideDataResult,
+        ingredientsSource,
+        stepsSource,
+        ebookRecipesResult,
+      ],
+      // Receita ainda não indexada não tem parecidas
+      isComplete: isExclusive || similarRecipes.length > 0,
+    }),
   };
 };
