@@ -3,7 +3,11 @@ import { getCategoryTitle } from 'src/methods/getCategoryTitle';
 import { getEbookSchema } from 'src/methods/getEbookSchema';
 import { getMetaDescription } from 'src/methods/getMetaDescription';
 import { getSitemap } from 'src/methods/getSitemap';
-import { getNotFound, getRevalidate } from 'src/methods/pageFailure';
+import {
+  getNotFound,
+  getRecipeRevalidate,
+  getRevalidate,
+} from 'src/methods/pageFailure';
 import { parsePage } from 'src/methods/parsePage';
 import { pickPublicEbook } from 'src/methods/publicContent';
 import { ebook } from '../fixtures/ebook';
@@ -120,5 +124,16 @@ describe('falha do CMS em getStaticProps', () => {
   test('sem falha, vale o 404 e a validade normal', () => {
     expect(getNotFound(success)).toEqual({ notFound: true, revalidate: 3600 });
     expect(getRevalidate([success])).toBe(3600);
+  });
+
+  test('a receita completa vale sete dias; a incompleta, uma hora', () => {
+    const revalidate = (
+      results: PromiseSettledResult<unknown>[],
+      isComplete = true
+    ) => getRecipeRevalidate({ results, isComplete });
+
+    expect(revalidate([success])).toBe(604800);
+    expect(revalidate([success, failure])).toBe(3600);
+    expect(revalidate([success], false)).toBe(3600);
   });
 });
